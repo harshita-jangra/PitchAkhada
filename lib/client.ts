@@ -1,5 +1,6 @@
 /** Browser se server ko call. Kuch bhi fail ho to null, aur game apne niyam se aage badhta hai. */
 import { type Ask, improvePitch, judge, type JudgeInput, type Judgement, readPitch } from "./brain";
+import { bestPerPlayer } from "./engine";
 import { getLang, type Lang } from "./lang";
 import type { BizId, Level, Score } from "./types";
 
@@ -50,12 +51,12 @@ const local = (): BoardRow[] => { try { return JSON.parse(localStorage.getItem(K
 
 export async function loadBoard(): Promise<{ shared: boolean; rows: BoardRow[] }> {
   const data = await call<{ games: BoardRow[] }>("/api/games");
-  return data ? { shared: true, rows: data.games } : { shared: false, rows: local() };
+  return data ? { shared: true, rows: data.games } : { shared: false, rows: bestPerPlayer(local()) };
 }
 export async function saveGame(g: { player: string; business: BizId; level: Level; score: Score; jhol: number }): Promise<{ shared: boolean }> {
   if (await call("/api/games", g)) return { shared: true };
   const row = { id: String(Date.now()), player: g.player, business: g.business, level: g.level, total: g.score.total, jhol: g.jhol, title: g.score.title };
-  try { localStorage.setItem(KEY, JSON.stringify([...local(), row].sort((a, b) => b.total - a.total).slice(0, 10))); } catch { /* storage band hai */ }
+  try { localStorage.setItem(KEY, JSON.stringify([...local(), row].sort((a, b) => b.total - a.total).slice(0, 50))); } catch { /* storage band hai */ }
   return { shared: false };
 }
 

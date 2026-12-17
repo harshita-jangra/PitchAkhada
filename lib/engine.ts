@@ -288,6 +288,12 @@ export function numbersAreHonest(line: string, allowed: number[]): boolean {
   return found.every((v) => allowed.some((a) => Math.abs(a - v) <= Math.max(1, Math.abs(a) * 0.01)));
 }
 
+/** Ek naam ek hi baar, uske sabse achhe score ke saath. rows pehle se score ke hisaab se lagi hon. */
+export function bestPerPlayer<T extends { player: string }>(rows: T[], max = 50): T[] {
+  const seen = new Set<string>();
+  return rows.filter((r) => { const k = r.player.trim().toLowerCase(); return !seen.has(k) && seen.add(k); }).slice(0, max);
+}
+
 /** Player ne khud jo number bole, investor unhe dohra sakta hai. */
 export function saidNumbers(text: string): number[] {
   return [...parseClaims(text).map((c) => c.value), ...(normalise(text).match(/\d+(?:\.\d+)?/g) ?? []).map(Number)];

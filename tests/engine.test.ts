@@ -199,6 +199,9 @@ describe("taiyaar jawab", () => {
     expect(checkFollowUp({ investor: "aunty", question: "Doodh kahan se aata hai beta?", quote: "", choices: ["Dairy se aata hai", "₹9,000 ka aata hai", "Pata nahi"] }, "doodh", [100], [])?.choices).toEqual(["Dairy se aata hai", "Pata nahi"]));
 });
 
+it("leaderboard: ek naam ek baar, sabse achha score", () =>
+  expect(E.bestPerPlayer([{ player: "Riya", n: 80 }, { player: "Aman", n: 60 }, { player: "riya ", n: 40 }])).toEqual([{ player: "Riya", n: 80 }, { player: "Aman", n: 60 }]));
+
 describe("score aur AI guard", () => {
   it("0 se 100 ke beech", () => {
     const l = L({ ask: 1e5, equity: 10 });

@@ -1,5 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import { BUSINESSES } from "@/lib/content";
+import { bestPerPlayer } from "@/lib/engine";
 import { tooMany } from "@/lib/guard";
 
 const db = () => {
@@ -12,13 +13,13 @@ export async function GET() {
   const supabase = db();
   if (!supabase) return Response.json({ live: false, games: [] });
   const { data, error } = await supabase.from("games").select("id, player, business, level, total, jhol, title")
-    .order("total", { ascending: false }).order("created_at").limit(10);
+    .order("total", { ascending: false }).order("created_at").limit(500);
   if (error) { console.error("Leaderboard fail:", error.message); return Response.json({ live: false, games: [] }); }
-  return Response.json({ live: true, games: data });
+  return Response.json({ live: true, games: bestPerPlayer(data) });
 }
 
 export async function POST(req: Request) {
-  if (tooMany(req, "games", 6)) return Response.json({ error: "Thoda ruk kar try karo" }, { status: 429 });
+  if (tooMany(req, "games", 30)) return Response.json({ error: "Thoda ruk kar try karo" }, { status: 429 });
   const supabase = db();
   if (!supabase) return Response.json({ live: false });
   const b = await req.json().catch(() => null);

@@ -174,6 +174,7 @@ export default function Game() {
             {challenge && <p className="challenge"><b>{challenge.by}</b> {t(`ne ${challenge.total} score kiya hai. Ab aapki baari.`, `scored ${challenge.total}. Your turn.`)}</p>}
             <label htmlFor="player">{t("Aapka naam", "Your name")}</label>
             <input id="player" required maxLength={20} value={player} autoComplete="nickname" onChange={(e) => setPlayer(e.target.value)} />
+            <p className="demo">{t("Naam aur score leaderboard par sabko dikhega. Nickname bhi chalega.", "Everyone can see your name and score on the leaderboard. A nickname is fine.")}</p>
             <fieldset><legend>{t("Dhandha chuno", "Choose a shop")}</legend>
               <div className="picks">{BIZ_IDS.map((id) => (
                 <label key={id} className="pick"><input type="radio" name="biz" checked={biz === id} onChange={() => setBiz(id)} /><span>{BUSINESSES[id].name}</span></label>
@@ -322,6 +323,10 @@ function Result(p: {
   const [copied, setCopied] = useState("");
   const [better, setBetter] = useState("");
   const [busy, setBusy] = useState(false);
+  const save = async () => setSaved((await C.saveGame({ player: p.player, business: p.biz, level: p.level, score, jhol: p.jhol })).shared);
+  // Game khatam hote hi score khud save ho, button dabana yaad na rakhna pade
+  const once = useRef(false);
+  useEffect(() => { if (!once.current) { once.current = true; void save(); } }, []);
   const stillOpen = new Set(p.openFlags.map((f) => f.id));
   const weakest = [...p.turns].sort((a, b) => a.score - b.score)[0];
   const parts: [string, number, number][] = [[t("Hisaab", "Numbers"), score.hisaab, 40], [t("Jawab", "Answers"), score.jawab, 30], ["Deal", score.deal, 20], ["Pitch", score.pitch, 10]];
@@ -363,10 +368,9 @@ function Result(p: {
           <p>{p.deal ? t(`${INVESTORS[p.deal.investor].name} ne ${E.rupees(p.deal.amount)} diye, ${p.deal.equity}% hisse ke badle.`, `${INVESTORS[p.deal.investor].name} gave ${E.rupees(p.deal.amount)} for a ${p.deal.equity}% share.`) : t("Is baar koi deal nahi hui.", "No deal this time.")}</p>
           <div className="acts">
             <button type="button" className="go" onClick={share}>{t("Dost ko challenge karo", "Challenge a friend")}</button>
-            <button type="button" className="plain" disabled={saved != null} onClick={async () => setSaved((await C.saveGame({ player: p.player, business: p.biz, level: p.level, score, jhol: p.jhol })).shared)}>
-              {saved == null ? t("Leaderboard mein daalo", "Add to leaderboard") : saved ? t("Leaderboard mein aa gaya", "Added to leaderboard") : t("Is browser mein save ho gaya", "Saved in this browser")}
-            </button>
+            {saved === false && !C.PREVIEW && <button type="button" className="plain" onClick={save}>{t("Leaderboard mein dobara daalo", "Try the leaderboard again")}</button>}
           </div>
+          <p role="status">{saved == null ? t("Score save ho raha hai...", "Saving your score...") : saved ? t("Aapka score leaderboard mein aa gaya.", "Your score is on the leaderboard.") : t("Score abhi sirf is browser mein save hua.", "Your score is saved only in this browser for now.")}</p>
           {copied && <p role="status">{copied}</p>}
         </section>
         <section className="report">
@@ -398,7 +402,8 @@ function Board() {
     <section className="leaders">
       <h2>{board.shared ? "Leaderboard" : t("Is browser ke top score", "Top scores in this browser")}</h2>
       {board.rows.length === 0 ? <p>{t("Abhi koi score nahi hai. Pehla number aapka ho sakta hai.", "No scores yet. The first could be yours.")}</p> : (
-        <ol>{board.rows.map((r) => <li key={r.id}><b>{r.player}</b><span>{BUSINESSES[r.business]?.name}, {LEVELS[r.level]?.name}</span><strong>{r.total}</strong></li>)}</ol>
+        <><p>{t(`${board.rows.length} khiladi. Har ek ka sabse achha score.`, `${board.rows.length} players. Best score for each.`)}</p>
+        <ol>{board.rows.map((r, i) => <li key={r.id}><b>{i + 1}. {r.player}</b><span>{BUSINESSES[r.business]?.name}, {LEVELS[r.level]?.name}</span><strong>{r.total}</strong></li>)}</ol></>
       )}
     </section>
   );
