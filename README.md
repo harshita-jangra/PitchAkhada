@@ -28,6 +28,7 @@ Libraries used: Next.js, React, supabase-js (MIT); Baloo 2 and Mukta fonts (SIL 
 | **Hinglish numbers** | Understands "dedh lakh", "30 hazaar", "₹1,00,000" and Hindi script. |
 | **Honest AI** | If the AI's line contains a number that is not in the ledger, the line is thrown away. |
 | **Listens to you** | The next question grows out of your last answer, and the screen quotes the words that triggered it. |
+| **Market check** | Compares your price and sales with a rough usual range for that business, and asks you to explain if you are far above it. Sources are shown on the result screen. |
 | **Real haggling** | Offers come from a formula. The AI cannot be talked into giving money. |
 
 ## Features
@@ -39,6 +40,8 @@ Six businesses, three levels, 60-second timer, voice input, spoken questions, ed
 
 ## What changed after the first user feedback
 The first players said they could not understand what to do. So the home screen now explains the game in three steps, the pitch comes pre-written, every question has ready answers to tap, the easy level has 4 questions, and the whole game is available in English.
+
+A later suggestion was that the investors should know what such businesses really earn. `lib/market.ts` now holds estimated ranges for five businesses, taken from news reports and business guides. They are estimates, not official statistics, so the game only speaks up when a number is more than 1.5 times outside the range.
 
 ## Technology stack
 Next.js (App Router), React, TypeScript, Supabase (PostgreSQL), Google Gemini API (any OpenAI-compatible API works), Web Speech API, Vitest.

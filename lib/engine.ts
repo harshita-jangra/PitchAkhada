@@ -1,11 +1,12 @@
 /**
  * Game ka dimaag. Yahan AI nahi hai: saara hisaab, offer aur score pakke code se banta hai.
  */
-import { GENERAL_QUESTIONS, INVESTORS, INVESTOR_IDS, LEVELS } from "./content";
+import { BUSINESSES, GENERAL_QUESTIONS, INVESTORS, INVESTOR_IDS, LEVELS } from "./content";
 import { t } from "./lang";
+import { MARKET, STRETCH } from "./market";
 import { topicFollowUp } from "./followups";
 import { normalise, parseClaims } from "./parse";
-import type { Deal, Field, Flag, FollowUp, InvestorId, Ledger, Level, Offer, Palti, Question, Score, Turn } from "./types";
+import type { BizId, Deal, Field, Flag, FollowUp, InvestorId, Ledger, Level, Offer, Palti, Question, Score, Turn } from "./types";
 
 export const totalQuestions = (level: Level) => LEVELS[level].questions;
 /** Saal ke munafe ka itne guna se zyada valuation maangi to investor tokega. Game ka rule hai, asli duniya ka nahi. */
@@ -24,6 +25,33 @@ export function unitRevenue(l: Ledger): number | null {
 /** Investor kis kamai ko sach maanega: pehle ginti wali, warna boli hui. */
 export const trueRevenue = (l: Ledger) => unitRevenue(l) ?? l.revenue ?? 0;
 export const trueProfit = (l: Ledger) => trueRevenue(l) - (l.cost ?? trueRevenue(l) * ASSUMED_COST_RATIO);
+
+export interface MarketRow { field: "price" | "qty" | "revenue"; said: number; lo: number; hi: number; off: "high" | "low" | null }
+/** Player ke number ko aam dukaan ke number ke saath rakho. Apne idea ke liye data nahi hai, to khaali list. */
+export function marketRows(l: Ledger): MarketRow[] {
+  const m = l.biz && MARKET[l.biz];
+  if (!m) return [];
+  const { period, days } = BUSINESSES[l.biz!];
+  const row = (field: MarketRow["field"], said: number, [lo, hi]: [number, number], lowMatters = false): MarketRow =>
+    ({ field, said, lo, hi, off: said > hi * STRETCH ? "high" : lowMatters && said < lo / STRETCH ? "low" : null });
+  const rows: MarketRow[] = [];
+  if (l.price != null) rows.push(row("price", l.price, m.price, true));
+  // Kam bikna jhol nahi hai, chhoti dukaan bhi dukaan hai
+  if (l.qty != null) rows.push(row("qty", l.qtyPeriod === period ? l.qty : period === "month" ? l.qty * l.days : Math.round(l.qty / l.days), m.qty));
+  if (unitRevenue(l) == null && l.revenue != null) {
+    const times = period === "day" ? days : 1;
+    rows.push(row("revenue", l.revenue, [m.price[0] * m.qty[0] * times, m.price[1] * m.qty[1] * times]));
+  }
+  return rows;
+}
+const inMarket = (r: MarketRow, n: number) => (r.field === "qty" ? n.toLocaleString("en-IN") : rupees(n));
+export const marketRange = (r: MarketRow) => `${inMarket(r, r.lo)} ${t("se", "to")} ${inMarket(r, r.hi)}`;
+const things = (id: BizId, many = true) => {
+  const { unit } = BUSINESSES[id];
+  return t(unit, id === "chai" ? (many ? "cups of chai" : "cup of chai") : many ? `${unit}s` : unit);
+};
+/** Sabse zyada ajeeb number, agar koi hai. */
+const oddest = (l: Ledger) => marketRows(l).filter((r) => r.off).sort((a, b) => b.said / b.hi - a.said / a.hi)[0];
 
 export function findFlags(l: Ledger, level: Level = "asli"): Flag[] {
   const tol = LEVELS[level].tolerance;
@@ -49,6 +77,22 @@ export function findFlags(l: Ledger, level: Level = "asli"): Flag[] {
       title: t("Munafa galat nikla", "Profit is wrong"), math: `${rupees(revenue)} − ${rupees(l.cost)} = ${rupees(revenue - l.cost)}, ${t(`par aapne ${rupees(l.profit)} bola`, `but you said ${rupees(l.profit)}`)}`,
       question: t(`Kamai ${rupees(revenue)}, kharcha ${rupees(l.cost)}. Bacha ${rupees(revenue - l.cost)}. Aapne ${rupees(l.profit)} munafa kaise bola?`, `Income ${rupees(revenue)}, cost ${rupees(l.cost)}. That leaves ${rupees(revenue - l.cost)}. How did you say ${rupees(l.profit)} profit?`),
       expect: ["profit", "cost"],
+    });
+  }
+  const odd = oddest(l);
+  if (odd) {
+    const biz = BUSINESSES[l.biz!];
+    const per = biz.period === "day" ? t("roz", "a day") : t("mahine mein", "a month");
+    const said = inMarket(odd, odd.said), range = marketRange(odd);
+    const what = odd.field === "qty" ? l.biz === "coaching" ? t(`${said} student`, `${said} students`) : t(`${per} ${said} ${things(l.biz!)}`, `${said} ${things(l.biz!)} ${per}`)
+      : odd.field === "price" ? t(`ek ${biz.unit} ka daam ${said}`, `${said} for one ${things(l.biz!, false)}`) : t(`mahine ki kamai ${said}`, `${said} a month`);
+    flags.push({
+      id: "market", investor: "seth", points: 8, title: odd.off === "high" ? t("Aam dukaan se bahut zyada", "Far above a usual shop") : t("Aam dukaan se bahut kam", "Far below a usual shop"),
+      math: t(`Aapne bola ${what}. Aam taur par ${range} hota hai (andaazan)`, `You said ${what}. The usual range is about ${range}`),
+      question: odd.off === "high"
+        ? t(`Aapne bola ${what}. Bazaar mein aam taur par ${range} hota hai. Aapke yahan itna zyada kaise?`, `You said ${what}. The usual range in the market is ${range}. How is yours so high?`)
+        : t(`Aapne bola ${what}. Bazaar mein aam taur par ${range} hota hai. Itne kam mein kharcha kaise niklega?`, `You said ${what}. The usual range in the market is ${range}. How will that cover your costs?`),
+      expect: [odd.field, ...(["qty", "price", "revenue"] as Field[]).filter((f) => f !== odd.field)],
     });
   }
   if (l.cost == null) {
@@ -91,6 +135,7 @@ export function findFlags(l: Ledger, level: Level = "asli"): Flag[] {
 /** Yeh baatein game khud poochta hai. AI pehle pooch le to wahi sawaal do baar aata hai. */
 const GAME_ASKS: Partial<Record<Flag["id"], RegExp>> = {
   cost: /cost|kharch|laga?at|expense|spend/i,
+  market: /kitn[iea]\s+(?:\S+\s+)?bikt|how many .*(?:sell|sold)|daam|price/i,
   valuation: /valuation|keemat|worth|hiss[ae]|equity|share/i,
 };
 
@@ -129,6 +174,20 @@ export function quickAnswers(q: Question, l: Ledger): string[] {
   const revenue = trueRevenue(l);
   const guess = rupees(niceRound(revenue * ASSUMED_COST_RATIO));
   switch (q.flag) {
+    case "market": {
+      const r = oddest(l);
+      if (!r) break;
+      const fair = r.off === "high" ? r.hi : r.lo;
+      const biz = BUSINESSES[l.biz!];
+      const day = biz.period === "day";
+      const total = l.revenue != null && r.field !== "revenue" ? fair * (r.field === "qty" ? l.price ?? 0 : l.qty ?? 0) * (day ? l.days : 1) : 0;
+      const fix = r.field === "qty" ? l.biz === "coaching" ? t(`Mere paas ${fair} student hain`, `I have ${fair} students`) : t(`${day ? "Roz" : "Mahine mein"} ${fair} ${things(l.biz!)} ki bikri hai`, `I sell ${fair} ${things(l.biz!)} a ${day ? "day" : "month"}`)
+        : r.field === "price" ? t(`Ek ka daam ${rupees(fair)} hai`, `The price of one is ${rupees(fair)}`) : t(`Mahine ki kamai ${rupees(fair)} hai`, `Monthly income is ${rupees(fair)}`);
+      return [
+        t(`Galti ho gayi. ${fix}${total ? `, aur mahine ki kamai ${rupees(total)} hai` : ""}.`, `My mistake. ${fix}${total ? `, and monthly income is ${rupees(total)}` : ""}.`),
+        r.off === "low" ? t("Daam kam hai taaki zyada grahak aayein.", "The price is low so that more customers come.") : t("Meri jagah par bheed bahut rehti hai, aur iska hisaab copy mein likha hai.", "My spot is very crowded, and I have it all written down."),
+        t("Pata nahi, bas andaaze se bola tha.", "I don't know, I was just guessing.")];
+    }
     case "revenue": return [
       t(`Galti ho gayi. Mahine ki kamai ${rupees(revenue)} hi hai.`, `My mistake. Monthly income is ${rupees(revenue)}.`),
       t("Baaki paisa doosri cheezein bechkar aata hai.", "The rest comes from selling other things.")];

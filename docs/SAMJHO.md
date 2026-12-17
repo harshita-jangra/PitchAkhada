@@ -9,6 +9,7 @@ Pitch → numbers nikaalo → hisaab check karo → 4 ya 7 sawaal → offer → 
 | `lib/parse.ts` | Hinglish text se number nikaalti hai. "dedh lakh" → 150000 |
 | `lib/engine.ts` | Game ka dimaag: jhol pakadna, sawaal chunna, offer, score |
 | `lib/content.ts` | Investors, dhandhe, levels aur aam sawaal. **Customize yahin se shuru karo** |
+| `lib/market.ts` | Aam dukaan ka daam aur bikri (andaazan), aur kahan se liya |
 | `lib/brain.ts` | AI ke 3 kaam aur unki jaanch: pitch padhna, jawab se agla sawaal banana, pitch sudhaarna |
 | `lib/ai.ts` | Gemini ko call karna |
 | `lib/lang.ts` | Do bhasha. `t("hinglish", "english")` sahi wala text deta hai |
@@ -47,6 +48,10 @@ Pitch → numbers nikaalo → hisaab check karo → 4 ya 7 sawaal → offer → 
 **Momos ka hisaab:** 80 × 50 × 26 = 1,04,000 kamai. 70,000 kharcha nikaalo to 34,000 bachta hai, 50,000 nahi. Saal ka munafa 4,08,000. 3 lakh ke badle 10% matlab keemat 30 lakh, yaani 7.4 guna. Pehle (8 par) yeh nikal jaata, ab (5 par) pakda jaata hai.
 
 **4. Pehle feedback ke baad badlaav.** Logon ne kaha "kuch samajh nahi aa raha". Isliye pehli screen par 3 step likhe, pitch pehle se bhari, har sawaal ke neeche taiyaar jawab ke button diye (`quickAnswers()`), aasan level 4 sawaal ka kiya, aur English jodi. Viva mein yeh zaroor batana: yeh asli users ki baat sunkar kiya gaya.
+
+**5. Asli bazaar se tulna.** Ek dost ne kaha ki judges ko pata hona chahiye ki us dhandhe mein log sach mein kitna kamate hain. Isliye `lib/market.ts` mein har dhandhe ki aam range rakhi. Number range se 1.5 guna se zyada bahar ho to Shaq Seth poochte hain. Misaal: roz 2000 chai bola, jabki aam taur par 100 se 400 bikti hai.
+
+**Viva mein poochein "yeh data sahi hai?"** to seedha bolo: yeh andaaza hai, news aur business guide se liya hai, sarkari data nahi. Isliye game sirf bahut door ke number par tokta hai, aur source result screen par dikhata hai. "Apna idea" ke liye range nahi hai, isliye wahan yeh check nahi chalta.
 
 ## Khud try karo
 `lib/content.ts` mein kisi sample pitch ka ek number badlo, phir `npm test` chalao. Test fail hoga aur batayega ki kya badla. Yeh viva se pehle code samajhne ka sabse tez tarika hai.

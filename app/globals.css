@@ -93,3 +93,5 @@ label, legend { font-weight: 600; }
 .quick button:hover:not(:disabled) { background: #fff; border-color: var(--board); }
 .jhol p { font-size: 15px; margin-top: 4px; }
 @media (max-width: 800px) { .how { font-size: 17px; margin-top: 10px; } .board .panel { margin-top: 14px; padding-bottom: 18px; } }
+
+.market { display: grid; gap: 10px; } .market table { border-collapse: collapse; width: 100%; max-width: 640px; } .market th, .market td { text-align: left; padding: 8px 12px 8px 0; border-bottom: 1px solid var(--ink); } .market tbody th { font-weight: 400; } .market td { font-weight: 700; } .market a { color: inherit; }

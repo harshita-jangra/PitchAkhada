@@ -4,6 +4,7 @@ import { BIZ_IDS, BUSINESSES, INVESTOR_IDS, INVESTORS, LEVELS } from "@/lib/cont
 import * as C from "@/lib/client";
 import * as E from "@/lib/engine";
 import { emptyLedger, ledgerFromPitch } from "@/lib/parse";
+import { MARKET } from "@/lib/market";
 import type { BizId, Deal, Flag, FollowUp, InvestorId, Ledger, Level, Offer, Palti, Question, Turn } from "@/lib/types";
 import { type Lang, setLang as useWords, t } from "@/lib/lang";
 import { hush, speak } from "@/lib/voice";
@@ -77,7 +78,7 @@ export default function Game() {
   async function finishPitch() {
     if (busy) return;
     setBusy(true);
-    const base = emptyLedger(BUSINESSES[biz].period, BUSINESSES[biz].days);
+    const base = { ...emptyLedger(BUSINESSES[biz].period, BUSINESSES[biz].days), biz };
     let next = ledgerFromPitch(pitch, base);
     const ai = await C.aiRead(pitch);
     if (ai) {
@@ -101,7 +102,7 @@ export default function Game() {
     setBusy(true);
     const said = (tapped ?? answer).trim();
     if (tapped) setAnswer(tapped);
-    const numbers = [...Object.values(ledger).filter((v): v is number => typeof v === "number"), E.trueRevenue(ledger), ...(ledger.cost == null ? [] : [E.trueProfit(ledger)])];
+    const numbers = [...Object.values(ledger).filter((v): v is number => typeof v === "number"), E.trueRevenue(ledger), ...(question.flag === "market" ? E.saidNumbers(question.text) : []), ...(ledger.cost == null ? [] : [E.trueProfit(ledger)])];
     const ai = said ? await C.aiJudge({
       investor: question.investor, business: bizName, pitch, question: question.text, answer: said, numbers, ledger: { ...ledger },
       history: turns.map((x) => ({ investor: x.question.investor, question: x.question.text, answer: x.answer })),
@@ -238,7 +239,7 @@ export default function Game() {
               {turns.length > 0 && <p className="react"><b>{INVESTORS[turns.at(-1)!.question.investor].name}:</b> {turns.at(-1)!.reaction}</p>}
               {question ? (
                 <>
-                  <blockquote className={`bubble ${question.investor}`}>{question.flag ? <small>{t("Hisaab mein gadbad pakdi gayi", "They spotted a problem in your numbers")}</small> : question.quote && <small>{t("Aapne kaha", "You said")}: “{question.quote}”</small>}{question.text}</blockquote>
+                  <blockquote className={`bubble ${question.investor}`}>{question.flag ? <small>{question.flag === "market" ? t("Asli bazaar se tulna", "Compared with the real market") : t("Hisaab mein gadbad pakdi gayi", "They spotted a problem in your numbers")}</small> : question.quote && <small>{t("Aapne kaha", "You said")}: “{question.quote}”</small>}{question.text}</blockquote>
                   <div className="quick" role="group" aria-label={t("Taiyaar jawab", "Ready answers")}>
                     <p>{t("Ek jawab chuno:", "Pick an answer:")}</p>
                     {E.quickAnswers(question, ledger).map((x) => <button key={x} type="button" disabled={busy} onClick={() => submitAnswer(x)}>{x}</button>)}
@@ -328,6 +329,7 @@ function Result(p: {
   const once = useRef(false);
   useEffect(() => { if (!once.current) { once.current = true; void save(); } }, []);
   const stillOpen = new Set(p.openFlags.map((f) => f.id));
+  const market = E.marketRows(p.ledger);
   const weakest = [...p.turns].sort((a, b) => a.score - b.score)[0];
   const parts: [string, number, number][] = [[t("Hisaab", "Numbers"), score.hisaab, 40], [t("Jawab", "Answers"), score.jawab, 30], ["Deal", score.deal, 20], ["Pitch", score.pitch, 10]];
 
@@ -378,13 +380,26 @@ function Result(p: {
           <h2>{t("Kahan pakde gaye", "Where you got caught")}</h2>
           {p.raised.length + p.paltis.length === 0 ? <p>{t("Kahin nahi. Aapka hisaab ekdum saaf tha.", "Nowhere. Your numbers were perfectly clean.")}</p> : (
             <ul>
-              {p.raised.map((f) => <li key={f.id}><b>{f.title}</b> {f.math}. <em>{stillOpen.has(f.id) ? t("Aakhir tak theek nahi hua.", "Never fixed.") : t("Aapne theek kar liya.", "You fixed it.")}</em></li>)}
+              {p.raised.map((f) => <li key={f.id}><b>{f.title}</b> {f.math}. <em>{stillOpen.has(f.id) ? f.id === "market" ? t("Sach hai to investor ko saboot dikhana.", "If it is true, show the investor proof.") : t("Aakhir tak theek nahi hua.", "Never fixed.") : t("Aapne theek kar liya.", "You fixed it.")}</em></li>)}
               {p.paltis.map((x, i) => <li key={i}><b>{t("Palti maari", "Changed the story")}</b> {E.fieldName(x.field)}: {x.from.toLocaleString("en-IN")} → {x.to.toLocaleString("en-IN")}</li>)}
             </ul>
           )}
           {weakest && <><h2>{t("Sabse kamzor jawab", "Weakest answer")}</h2><p><b>{weakest.question.text}</b></p><p>{t("Aapne kaha", "You said")}: {weakest.answer} <em>({weakest.score}/10)</em></p></>}
         </section>
       </div>
+      {market.length > 0 && (
+        <section className="market">
+          <h2>{t("Asli bazaar mein kya chalta hai", "What is usual in the real market")}</h2>
+          <table>
+            <thead><tr><th scope="col">{p.bizName}</th><th scope="col">{t("Aapne bola", "You said")}</th><th scope="col">{t("Aam dukaan", "Usual shop")}</th></tr></thead>
+            <tbody>{market.map((r) => (
+              <tr key={r.field}><th scope="row">{r.field === "qty" ? (BUSINESSES[p.biz].period === "day" ? t("Roz kitne", "Sold a day") : t("Mahine mein kitne", "Number a month")) : E.fieldName(r.field)}</th>
+                <td>{r.field === "qty" ? r.said.toLocaleString("en-IN") : E.rupees(r.said)}</td><td>{E.marketRange(r)}</td></tr>
+            ))}</tbody>
+          </table>
+          <p className="demo">{t("Yeh andaaza hai. Sheher aur jagah ke hisaab se badalta hai. Kahan se liya:", "These are estimates and change with city and location. Sources:")} {MARKET[p.biz]!.sources.map((s, i) => <span key={s.url}>{i > 0 && ", "}<a href={s.url} target="_blank" rel="noreferrer">{s.name}</a></span>)}</p>
+        </section>
+      )}
       <section className="coach">
         <h2>{t("Agli baar kaise bolein", "How to say it next time")}</h2>
         {better ? <p className="better">{better}</p> : <button type="button" className="plain" disabled={busy} onClick={improve}>{busy ? t("Likh rahe hain...", "Writing...") : t("Behtar tarika dikhao", "Show me a better way")}</button>}

@@ -11,14 +11,15 @@ export interface Ledger {
   profit: number | null; // per month
   ask: number | null;
   equity: number | null; // percent
+  biz?: BizId; // kaunsa dhandha, taaki asli bazaar se tulna ho sake
 }
-export type Field = Exclude<keyof Ledger, "qtyPeriod">;
+export type Field = Exclude<keyof Ledger, "qtyPeriod" | "biz">;
 
 export type InvestorId = "aunty" | "seth" | "josh";
 export type Level = "aasan" | "asli" | "khatarnak";
 export type BizId = "chai" | "momos" | "tiffin" | "coaching" | "boutique" | "custom";
 
-export type FlagId = "revenue" | "profit" | "cost" | "loss" | "margin" | "valuation";
+export type FlagId = "revenue" | "profit" | "cost" | "loss" | "margin" | "valuation" | "market";
 export interface Flag {
   id: FlagId;
   investor: InvestorId;

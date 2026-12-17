@@ -199,6 +199,41 @@ describe("taiyaar jawab", () => {
     expect(checkFollowUp({ investor: "aunty", question: "Doodh kahan se aata hai beta?", quote: "", choices: ["Dairy se aata hai", "₹9,000 ka aata hai", "Pata nahi"] }, "doodh", [100], [])?.choices).toEqual(["Dairy se aata hai", "Pata nahi"]));
 });
 
+describe("asli bazaar se tulna", () => {
+  const chai = (o: Partial<Ledger>) => L({ biz: "chai", price: 10, qty: 100, cost: 18000, ...o });
+  const market = (l: Ledger) => E.findFlags(l).find((f) => f.id === "market");
+  it("taiyaar pitch par koi market sawaal nahi", () => {
+    for (const id of ["chai", "momos", "tiffin", "coaching", "boutique"] as const) expect(market({ ...read(id), biz: id })).toBeUndefined();
+  });
+  it("roz 2000 chai par Seth toke, range ke saath", () => {
+    const f = market(chai({ qty: 2000 }))!;
+    expect(f.investor).toBe("seth");
+    expect(f.question).toContain("100 se 400");
+  });
+  it("sirf kamai boli to bhi pakde: chai stall ka mahine ka 5 lakh", () =>
+    expect(market(L({ biz: "chai", revenue: 500000 }))?.expect[0]).toBe("revenue"));
+  it("thoda zyada chalega, kam bikna jhol nahi, apne idea par chup", () => {
+    expect(market(chai({ qty: 600 }))).toBeUndefined();
+    expect(market(chai({ qty: 20 }))).toBeUndefined();
+    expect(market(chai({ biz: "custom", qty: 90000 }))).toBeUndefined();
+  });
+  it("coaching mein roz ki ginti ko mahine mein badle", () =>
+    expect(E.marketRows(L({ biz: "coaching", qty: 10, qtyPeriod: "day", days: 26 }))[0].said).toBe(260));
+  it.each(["hi", "en"] as const)("galti maanne wala button number theek kare (%s)", (lang) => {
+    setLang(lang);
+    for (const l of [chai({ qty: 2000, revenue: 600000 }), chai({ qty: 2000 }), chai({ price: 100 }), chai({ price: 2 }), L({ biz: "chai", revenue: 500000, cost: 100000 }),
+      L({ biz: "momos", price: 50, qty: 900, days: 26 }), L({ biz: "tiffin", price: 80, qty: 900, days: 26 }),
+      L({ biz: "coaching", price: 1200, qty: 900, qtyPeriod: "month" }), L({ biz: "boutique", price: 900, qty: 900, qtyPeriod: "month" })]) {
+      const f = market(l)!;
+      const q: Question = { id: "flag-market", investor: "seth", text: f.question, flag: "market", expect: f.expect };
+      const { ledger, paltis } = E.applyAnswer(l, q, E.quickAnswers(q, l)[0]);
+      expect([market(ledger)?.math, paltis, E.findFlags(ledger).some((x) => x.id === "revenue")]).toEqual([undefined, [], false]);
+      expect(E.applyAnswer(l, q, E.quickAnswers(q, l)[1]).ledger).toEqual(l);
+    }
+    setLang("hi");
+  });
+});
+
 it("leaderboard: ek naam ek baar, sabse achha score", () =>
   expect(E.bestPerPlayer([{ player: "Riya", n: 80 }, { player: "Aman", n: 60 }, { player: "riya ", n: 40 }])).toEqual([{ player: "Riya", n: 80 }, { player: "Aman", n: 60 }]));
 
