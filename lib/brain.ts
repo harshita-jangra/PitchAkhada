@@ -38,7 +38,7 @@ export function checkFollowUp(raw: { investor: unknown; question: unknown; quote
 export async function readPitch(ask: Ask, pitch: string, lang: Lang = getLang()): Promise<{ ledger: Partial<Ledger>; opening: FollowUp | null }> {
   const out = obj(await ask(
     `Extract business numbers from a Hindi, English or Hinglish pitch. Keys: price (rupees for one unit), qty (units sold), qtyPeriod ("day" or "month"), days (working days a month), revenue, cost, profit (all rupees per month), ask (investment wanted, rupees), equity (percent offered). 1 lakh = 100000, 1 hazaar = 1000. Use null for anything not said. Never calculate or guess, and never correct a wrong sum.
-Also write one opening question about a specific non-number detail of THIS pitch. Investors: ${CAST}. ${style(lang)} Keys: investor (id), question (under 22 words), quote (2 to 8 words copied exactly from the pitch that made you ask), choices (${CHOICES}).
+Also write one opening question about a specific non-number detail of THIS pitch, not about costs, share or the worth of the business. Investors: ${CAST}. ${style(lang)} Keys: investor (id), question (under 22 words), quote (2 to 8 words copied exactly from the pitch that made you ask), choices (${CHOICES}).
 ${SAFETY}`, { pitch }));
   const ledger: Partial<Ledger> = {};
   for (const f of FIELDS) {
@@ -66,6 +66,7 @@ ${INVESTORS[i.investor].name} asked "question" and the player gave "answer". Do 
 2. reaction: one short line from ${INVESTORS[i.investor].name}, under 20 words, about what they actually said. No question in it.
 3. The next cross-question. It MUST grow out of the player's latest answer: pick the most interesting, weak, vague or surprising thing in it and dig there. If they dodged, call out the dodge and ask again from a sharper angle. If they gave a strong answer, test its consequence. Use "history" to notice links or clashes with earlier answers, and never repeat a question. Ask one thing only, under 22 words, easy to understand at first reading, about their real business. Choose whichever investor would naturally jump in.
 ${style(lang)} Use only numbers found in "numbers", "answer", "pitch" or "history". Do not do sums and do not offer money.
+If "ledger".cost is null, never ask about total cost or expenses, and never ask about the share or the worth of the business: the game asks those itself.
 contradiction: true only if the answer states a CURRENT, normal figure that clashes with "ledger" (not a plan, past month, holiday, or part of a total).
 JSON keys: relevance, detail, logic, reaction, contradiction, nextInvestor (id), nextQuestion, quote (2 to 8 words copied exactly from "answer" that made you ask), choices (${CHOICES}).
 ${SAFETY}`, i));

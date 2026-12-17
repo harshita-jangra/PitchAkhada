@@ -94,6 +94,18 @@ describe("sawaal", () => {
     const qs = play(["a", "b", "c"], { investor: "josh", question: "Doodh kahan se laate ho bhai?" });
     expect(qs.map((q) => q.id)).toEqual(["flag-revenue", "ai-1", "flag-cost"]);
   });
+  it("AI kharcha pooche to game wahi sawaal dobara na pooche", () => {
+    const ai = { investor: "seth" as const, question: "What are your costs for milk and sugar every month?" };
+    const qs = play(["galti ho gayi bhai sahi mein", "theek hai yeh baat bhi sahi", "haan ji bilkul"], ai);
+    expect(qs.map((q) => q.id)).not.toContain("ai-1");
+    expect(qs[2].id).toBe("flag-cost");
+  });
+  it("khud se poora kharcha bata diya to likh lo", () => {
+    const q: Question = { id: "ai-1", investor: "seth", text: "?", expect: [], follow: true };
+    const r = E.applyAnswer(read("chai"), q, "Mahine ka kharcha 14 hazaar hai", true);
+    expect(r.ledger.cost).toBe(14000); expect(r.paltis).toEqual([]);
+    expect(E.applyAnswer(read("chai"), q, "Petrol ka kharcha ₹500 hai", true).ledger.cost).toBeNull();
+  });
   it("cross-question ke jawab ka number palti na maana jaye", () => {
     const q: Question = { id: "ai-1", investor: "seth", text: "Chhutti mein?", expect: [], follow: true };
     expect(E.applyAnswer(read("chai"), q, "Tab roz 40 chai bikti hai", true)).toEqual({ ledger: read("chai"), paltis: [] });

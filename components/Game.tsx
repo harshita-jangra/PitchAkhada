@@ -101,7 +101,7 @@ export default function Game() {
     setBusy(true);
     const said = (tapped ?? answer).trim();
     if (tapped) setAnswer(tapped);
-    const numbers = [...Object.values(ledger).filter((v): v is number => typeof v === "number"), E.trueRevenue(ledger), E.trueProfit(ledger)];
+    const numbers = [...Object.values(ledger).filter((v): v is number => typeof v === "number"), E.trueRevenue(ledger), ...(ledger.cost == null ? [] : [E.trueProfit(ledger)])];
     const ai = said ? await C.aiJudge({
       investor: question.investor, business: bizName, pitch, question: question.text, answer: said, numbers, ledger: { ...ledger },
       history: turns.map((x) => ({ investor: x.question.investor, question: x.question.text, answer: x.answer })),

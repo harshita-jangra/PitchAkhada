@@ -88,6 +88,12 @@ export function findFlags(l: Ledger, level: Level = "asli"): Flag[] {
   return flags;
 }
 
+/** Yeh baatein game khud poochta hai. AI pehle pooch le to wahi sawaal do baar aata hai. */
+const GAME_ASKS: Partial<Record<Flag["id"], RegExp>> = {
+  cost: /cost|kharch|laga?at|expense|spend/i,
+  valuation: /valuation|keemat|worth|hiss[ae]|equity|share/i,
+};
+
 /**
  * Agla sawaal. Hisaab ka jhol aur player ke jawab se nikle cross-question baari baari aate hain:
  * jhol -> us jawab par sawaal -> agla jhol -> us jawab par sawaal ...
@@ -98,7 +104,9 @@ export function nextQuestion(l: Ledger, level: Level, turns: Pick<Turn, "questio
   const total = totalQuestions(level);
   const usedIds = new Set(asked.map((q) => q.id));
   const last = turns.at(-1);
-  const flag = findFlags(l, level).find((f) => !usedIds.has(`flag-${f.id}`));
+  const pending = findFlags(l, level).filter((f) => !usedIds.has(`flag-${f.id}`));
+  const flag = pending[0];
+  if (fromAi && pending.some((f) => GAME_ASKS[f.id]?.test(fromAi!.question))) fromAi = null;
   const flagQuestion = flag && { id: `flag-${flag.id}`, investor: flag.investor, text: flag.question, flag: flag.id, expect: flag.expect };
   // Aakhri sawaal hamesha dhandhe ke baare mein
   const flagTurn = asked.length < total - 1 && (!last || last.question.follow || !last.question.flag);
@@ -159,6 +167,7 @@ export function applyAnswer(l: Ledger, q: Question, answer: string, onlyAsked = 
   let weakUsed = false;
   // Yeh sawaal plan ya purane time ke baare mein hain, inke number aaj ka hisaab nahi badalte
   if (ABOUT_OTHER_TIMES.includes(q.id)) return { ledger, paltis };
+  const wholeMonth = /mahin|month|total|sab |everything|poora|kul /i.test(answer);
   for (const c of parseClaims(answer, l.days)) {
     let field = c.field;
     if (c.weak) {
@@ -168,8 +177,10 @@ export function applyAnswer(l: Ledger, q: Question, answer: string, onlyAsked = 
       if (!c.money && c.value < 100 && field !== "price") continue;
       weakUsed = true;
     }
-    if ((c.future || onlyAsked) && !q.expect.includes(field)) continue;
     const before = ledger[field];
+    // Jo number abhi tak bataya hi nahi tha, use bharna palti nahi hai
+    const fillsBlank = before == null && !c.weak && !c.future && wholeMonth;
+    if ((c.future || onlyAsked) && !q.expect.includes(field) && !fillsBlank) continue;
     if (before != null && differs(before, c.value, 0.1) && !q.expect.includes(field)) {
       paltis.push({ field, from: before, to: c.value });
     }
