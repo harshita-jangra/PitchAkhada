@@ -10,6 +10,7 @@ Pitch → numbers nikaalo → hisaab check karo → 4 ya 7 sawaal → offer → 
 | `lib/engine.ts` | Game ka dimaag: jhol pakadna, sawaal chunna, offer, score |
 | `lib/content.ts` | Investors, dhandhe, levels aur aam sawaal. **Customize yahin se shuru karo** |
 | `lib/market.ts` | Aam dukaan ka daam aur bikri (andaazan), aur kahan se liya |
+| `lib/hindi.ts` | Sawaal bolne ke liye Hinglish ko Hindi script mein badalna. "kharcha" → "खर्चा" |
 | `lib/sound.ts` | Sound effects. Audio file nahi hai, browser khud sur bajata hai |
 | `lib/brain.ts` | AI ke 3 kaam aur unki jaanch: pitch padhna, jawab se agla sawaal banana, pitch sudhaarna |
 | `lib/ai.ts` | Gemini ko call karna |

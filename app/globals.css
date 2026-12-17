@@ -96,3 +96,4 @@ label, legend { font-weight: 600; }
 
 .market { display: grid; gap: 10px; } .market table { border-collapse: collapse; width: 100%; max-width: 640px; } .market th, .market td { text-align: left; padding: 8px 12px 8px 0; border-bottom: 1px solid var(--ink); } .market tbody th { font-weight: 400; } .market td { font-weight: 700; } .market a { color: inherit; }
 .sounds { display: flex; gap: 8px; } .bar .fx { width: 46px; padding: 0; display: grid; place-items: center; }
+.again { justify-self: start; }

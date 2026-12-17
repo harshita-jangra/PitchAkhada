@@ -40,9 +40,10 @@ export interface Question {
   expect: Field[];
   follow?: boolean; // player ke jawab se nikla sawaal
   choices?: string[]; // taiyaar jawab ke button
+  spoken?: string; // wahi sawaal Hindi script mein, sirf bolne ke liye
   quote?: string; // player ki wahi baat jis par sawaal aaya
 }
-export interface FollowUp { investor: InvestorId; question: string; quote?: string; choices?: string[] }
+export interface FollowUp { investor: InvestorId; question: string; spoken?: string; quote?: string; choices?: string[] }
 export interface Turn {
   question: Question;
   answer: string;

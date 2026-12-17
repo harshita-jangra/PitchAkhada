@@ -13,7 +13,7 @@ import { JholMeter, Khata, TalkBox, Timer } from "./Bits";
 import { Portrait, type Mood } from "./Portrait";
 
 type Stage = "home" | "pitch" | "khata" | "sawaal" | "deal" | "result";
-const VOICE: Record<InvestorId, number> = { aunty: 1.35, seth: 0.7, josh: 1.05 };
+const VOICE: Record<InvestorId, number> = { aunty: 1.15, seth: 0.85, josh: 1 };
 const PITCH_SECONDS = 60;
 const moodOf = (trust: number): Mood => (trust >= 60 ? "happy" : trust >= 38 ? "ok" : "angry");
 
@@ -76,7 +76,7 @@ export default function Game() {
   }, []);
   // Nayi screen par upar jao aur screen reader ko heading batao
   useEffect(() => { if (stage !== "home") { window.scrollTo(0, 0); top.current?.focus({ preventScroll: true }); } }, [stage]);
-  useEffect(() => { if (sound && stage === "sawaal" && question) speak(question.text, VOICE[question.investor]); return hush; }, [question, sound, stage]);
+  useEffect(() => { if (sound && stage === "sawaal" && question) speak(question.text, VOICE[question.investor], question.spoken); return hush; }, [question, sound, stage]);
 
   const go = (s: Stage) => { hush(); setStage(s); };
   const restart = () => {
@@ -105,7 +105,7 @@ export default function Game() {
   function startQuestions(l: Ledger, first: FollowUp | null) {
     const q = E.nextQuestion(l, level, [], pitch, first);
     setRaised(E.findFlags(l, level)); setQuestion(q); setAnswer(""); go("sawaal");
-    if (q.flag) play("jhol", 0.15);
+    if (q.flag && !sound) play("jhol", 0.15);
   }
 
   async function submitAnswer(tapped?: string) {
@@ -144,7 +144,7 @@ export default function Game() {
     } else {
       const q = E.nextQuestion(next, level, allTurns, pitch, ai?.next ?? null);
       setQuestion(q);
-      if (q.flag) play("jhol", 0.6);
+      if (q.flag && !sound) play("jhol", 0.6); // awaaz chalu ho to sawaal saaf sunai de
     }
   }
 
@@ -168,7 +168,7 @@ export default function Game() {
         {stage !== "home" && (
           <div className="sounds">
             {typeof speechSynthesis !== "undefined" && (
-              <button type="button" className="plain" aria-pressed={sound} onClick={() => { if (sound) hush(); setSound(!sound); }}>{sound ? t("Padhna band karo", "Stop reading") : t("Sawaal sunao", "Read aloud")}</button>
+              <button type="button" className="plain" aria-pressed={sound} onClick={() => { if (sound) hush(); setSound(!sound); }}>{sound ? t("Bolna band", "Stop voice") : t("Sawaal sunao", "Read aloud")}</button>
             )}
             <button type="button" className="plain fx" aria-pressed={fx} aria-label={t("Sound effects", "Sound effects")} title={fx ? t("Sound band karo", "Turn sounds off") : t("Sound chalu karo", "Turn sounds on")}
               onClick={() => { setSoundOn(!fx); setFx(!fx); if (!fx) play("good"); }}>
@@ -266,6 +266,7 @@ export default function Game() {
               {question ? (
                 <>
                   <blockquote className={`bubble ${question.investor}`}>{question.flag ? <small>{question.flag === "market" ? t("Asli bazaar se tulna", "Compared with the real market") : t("Hisaab mein gadbad pakdi gayi", "They spotted a problem in your numbers")}</small> : question.quote && <small>{t("Aapne kaha", "You said")}: “{question.quote}”</small>}{question.text}</blockquote>
+                  {sound && <button type="button" className="plain again" onClick={() => speak(question.text, VOICE[question.investor], question.spoken)}>{t("Dobara suno", "Hear it again")}</button>}
                   <div className="quick" role="group" aria-label={t("Taiyaar jawab", "Ready answers")}>
                     <p>{t("Ek jawab chuno:", "Pick an answer:")}</p>
                     {E.quickAnswers(question, ledger).map((x) => <button key={x} type="button" disabled={busy} onClick={() => submitAnswer(x)}>{x}</button>)}

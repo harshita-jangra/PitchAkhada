@@ -1,9 +1,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { BUSINESSES } from "../lib/content";
+import { BUSINESSES, GENERAL_QUESTIONS } from "../lib/content";
 import * as E from "../lib/engine";
 import { emptyLedger, ledgerFromPitch, parseClaims } from "../lib/parse";
 import { checkFollowUp } from "../lib/brain";
 import { topicFollowUp } from "../lib/followups";
+import { checkSpoken, toHindi, WORDS } from "../lib/hindi";
 import { SOUNDS } from "../lib/sound";
 import { setLang } from "../lib/lang";
 import type { FollowUp, Ledger, Question, Turn } from "../lib/types";
@@ -232,6 +233,31 @@ describe("asli bazaar se tulna", () => {
       expect(E.applyAnswer(l, q, E.quickAnswers(q, l)[1]).ledger).toEqual(l);
     }
     setLang("hi");
+  });
+});
+
+describe("Hindi mein bolna", () => {
+  it("Hinglish ko Hindi script mein badle, ginti ke saath", () => {
+    expect(toHindi("Beta, mahine ka kharcha ₹50,000 kaise hua?")).toBe("बेटा, महीने का खर्चा 50 हज़ार रुपये कैसे हुआ?");
+    expect(toHindi("₹6,00,000 aur ₹2,88,500, ₹1,20,00,000.")).toBe("6 लाख रुपये और 2 लाख 88 हज़ार 500 रुपये, 1 करोड़ 20 लाख रुपये.");
+    expect(toHindi("batao ki dukaan ki kamai kitni hai")).toBe("बताओ कि दुकान की कमाई कितनी है");
+  });
+  it("game ke apne saare sawaal list mein hon, andaaze se na bole", () => {
+    const lines = GENERAL_QUESTIONS.map((q) => q.text);
+    for (const id of ["chai", "momos", "tiffin", "coaching", "boutique"] as const)
+      for (const o of [{}, { qty: 5000 }, { price: 1 }, { price: 90000 }, { cost: 10 }, { cost: 9e6 }, { cost: null }, { revenue: 10 }, { revenue: 9e6 }, { profit: 9e6 }, { ask: 9e7 }])
+        lines.push(...E.findFlags({ ...read(id), biz: id, ...o }).map((f) => f.question));
+    for (const w of ["pata nahi", "udhaar", "loan", "branch", "staff", "machine", "online", "delivery", "college", "taste", "sasta", "doodh", "kiraya", "papa", "barish", "marketing", "grahak", "haan"]) lines.push(topicFollowUp(w, new Set())!.question);
+    const missing = new Set(lines.flatMap((l) => l.toLowerCase().match(/[a-z]+/g) ?? []).filter((w) => !WORDS.has(w)));
+    expect([...missing]).toEqual([]);
+    expect(lines.map(toHindi).filter((l) => /[a-z₹]/i.test(l))).toEqual([]);
+  });
+  it("AI ki Hindi tabhi le jab ginti wahi ho aur script Hindi ho", () => {
+    const q = "Roz 2,000 chai kaise bikti hai?";
+    expect(checkSpoken("रोज़ 2000 चाय कैसे बिकती है?", q)).toBe("रोज़ 2 हज़ार चाय कैसे बिकती है?");
+    expect(checkSpoken("रोज़ 3000 चाय कैसे बिकती है?", q)).toBeUndefined();
+    expect(checkSpoken("Roz 2000 chai kaise bikti hai?", q)).toBeUndefined();
+    expect(checkSpoken(undefined, q)).toBeUndefined();
   });
 });
 

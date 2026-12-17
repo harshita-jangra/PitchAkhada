@@ -158,7 +158,7 @@ export function nextQuestion(l: Ledger, level: Level, turns: Pick<Turn, "questio
   if (flagQuestion && flagTurn) return flagQuestion;
 
   const topic = fromAi ? { id: `ai-${asked.length}`, ...fromAi } : topicFollowUp(last ? last.answer : pitch, usedIds) ?? (last ? topicFollowUp(pitch, new Set([...usedIds, "topic-chhota"])) : null);
-  if (topic) return { id: topic.id, investor: topic.investor, text: topic.question, quote: topic.quote, choices: topic.choices, follow: true, expect: [] };
+  if (topic) return { id: topic.id, investor: topic.investor, text: topic.question, spoken: topic.spoken, quote: topic.quote, choices: topic.choices, follow: true, expect: [] };
   if (flagQuestion && asked.length < total - 1) return flagQuestion;
 
   const count = (id: InvestorId) => asked.filter((q) => q.investor === id).length;
