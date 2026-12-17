@@ -83,3 +83,13 @@ label, legend { font-weight: 600; }
   .khata { padding: 18px 16px; } .khata .edit input, .khata .edit select { padding: 8px; } .khata .edit:has(select) { flex-wrap: wrap; } .khata .edit:has(select) > * { width: 100%; }
 }
 .bubble small { display: block; font-size: 16px; font-weight: 400; color: var(--board); margin-bottom: 6px; }
+.lang { display: flex; border: 2px solid var(--ink); border-radius: 8px; overflow: hidden; }
+.lang button { border: 0; border-radius: 0; background: transparent; font-weight: 600; padding: 6px 14px; min-height: 42px; }
+.lang button[aria-pressed=true] { background: var(--ink); color: #fff; } .lang button:focus-visible { outline-offset: -5px; }
+.how { list-style: decimal; padding-left: 24px; margin-top: 14px; display: grid; gap: 6px; font-size: 18px; max-width: 46ch; }
+.how li::marker { color: var(--wall); font-weight: 800; }
+.quick { display: grid; gap: 8px; } .quick p { font-weight: 600; }
+.quick button { text-align: left; background: var(--paper); border: 2px solid var(--ink); font-weight: 600; line-height: 1.35; padding: 11px 14px; }
+.quick button:hover:not(:disabled) { background: #fff; border-color: var(--board); }
+.jhol p { font-size: 15px; margin-top: 4px; }
+@media (max-width: 800px) { .how { font-size: 17px; margin-top: 10px; } .board .panel { margin-top: 14px; padding-bottom: 18px; } }

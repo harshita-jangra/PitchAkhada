@@ -1,7 +1,7 @@
 # Code samjho (viva aur video ke liye)
 
 ## Poora game ek line mein
-Pitch → numbers nikaalo → hisaab check karo → 7 sawaal → offer → mol-bhaav → score.
+Pitch → numbers nikaalo → hisaab check karo → 4 ya 7 sawaal → offer → mol-bhaav → score.
 
 ## Kaunsi file kya karti hai
 | File | Kaam |
@@ -11,6 +11,7 @@ Pitch → numbers nikaalo → hisaab check karo → 7 sawaal → offer → mol-b
 | `lib/content.ts` | Investors, dhandhe, levels aur aam sawaal. **Customize yahin se shuru karo** |
 | `lib/brain.ts` | AI ke 3 kaam aur unki jaanch: pitch padhna, jawab se agla sawaal banana, pitch sudhaarna |
 | `lib/ai.ts` | Gemini ko call karna |
+| `lib/lang.ts` | Do bhasha. `t("hinglish", "english")` sahi wala text deta hai |
 | `lib/followups.ts` | AI na ho to jawab ke shabdon se agla sawaal chunna |
 | `app/api/ai/route.ts` | Browser aur AI ke beech ka server. API key yahin chhupi rehti hai |
 | `app/api/games/route.ts` | Leaderboard padhna aur likhna |
@@ -44,6 +45,8 @@ Pitch → numbers nikaalo → hisaab check karo → 7 sawaal → offer → mol-b
 **3. Investors ko zyada sakht kiya.** `lib/engine.ts` mein `MAX_FAIR_MULTIPLE` 8 se 5 kiya. Ab dhandhe ki keemat saal ke munafe ke 5 guna se zyada maango to Josh Bhaiya tokte hain.
 
 **Momos ka hisaab:** 80 × 50 × 26 = 1,04,000 kamai. 70,000 kharcha nikaalo to 34,000 bachta hai, 50,000 nahi. Saal ka munafa 4,08,000. 3 lakh ke badle 10% matlab keemat 30 lakh, yaani 7.4 guna. Pehle (8 par) yeh nikal jaata, ab (5 par) pakda jaata hai.
+
+**4. Pehle feedback ke baad badlaav.** Logon ne kaha "kuch samajh nahi aa raha". Isliye pehli screen par 3 step likhe, pitch pehle se bhari, har sawaal ke neeche taiyaar jawab ke button diye (`quickAnswers()`), aasan level 4 sawaal ka kiya, aur English jodi. Viva mein yeh zaroor batana: yeh asli users ki baat sunkar kiya gaya.
 
 ## Khud try karo
 `lib/content.ts` mein kisi sample pitch ka ek number badlo, phir `npm test` chalao. Test fail hoga aur batayega ki kya badla. Yeh viva se pehle code samajhne ka sabse tez tarika hai.

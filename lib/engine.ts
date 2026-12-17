@@ -2,11 +2,12 @@
  * Game ka dimaag. Yahan AI nahi hai: saara hisaab, offer aur score pakke code se banta hai.
  */
 import { GENERAL_QUESTIONS, INVESTORS, INVESTOR_IDS, LEVELS } from "./content";
+import { t } from "./lang";
 import { topicFollowUp } from "./followups";
 import { normalise, parseClaims } from "./parse";
 import type { Deal, Field, Flag, FollowUp, InvestorId, Ledger, Level, Offer, Palti, Question, Score, Turn } from "./types";
 
-export const TOTAL_QUESTIONS = 7;
+export const totalQuestions = (level: Level) => LEVELS[level].questions;
 /** Saal ke munafe ka itne guna se zyada valuation maangi to investor tokega. Game ka rule hai, asli duniya ka nahi. */
 export const MAX_FAIR_MULTIPLE = 5;
 /** Kharcha na bataya ho to investor kamai ka itna hissa kharcha maan leta hai. */
@@ -31,44 +32,44 @@ export function findFlags(l: Ledger, level: Level = "asli"): Flag[] {
   const revenue = trueRevenue(l);
 
   if (counted != null && l.revenue != null && differs(counted, l.revenue, tol)) {
-    const sum = `${l.qty} × ${rupees(l.price!)}${l.qtyPeriod === "day" ? ` × ${l.days} din` : ""} = ${rupees(counted)}`;
+    const sum = `${l.qty} × ${rupees(l.price!)}${l.qtyPeriod === "day" ? ` × ${l.days} ${t("din", "days")}` : ""} = ${rupees(counted)}`;
     const gap = l.revenue - counted;
     flags.push({
       id: "revenue", investor: "aunty", points: Math.round(15 + 25 * clamp(Math.abs(gap) / Math.max(l.revenue, counted), 0, 1)),
-      title: "Kamai ka jod nahi baitha", math: `${sum}, par aapne ${rupees(l.revenue)} bola`,
+      title: t("Kamai ka jod nahi baitha", "Income does not add up"), math: t(`${sum}, par aapne ${rupees(l.revenue)} bola`, `${sum}, but you said ${rupees(l.revenue)}`),
       question: gap > 0
-        ? `Beta, ${sum} hua. Aapne ${rupees(l.revenue)} bola. Baaki ${rupees(gap)} kahan se aaye?`
-        : `Beta, ${sum} hota hai, par aapne sirf ${rupees(l.revenue)} bola. Baaki ${rupees(-gap)} kahan gaye?`,
+        ? t(`Beta, ${sum} hua. Aapne ${rupees(l.revenue)} bola. Baaki ${rupees(gap)} kahan se aaye?`, `Beta, ${sum}. You said ${rupees(l.revenue)}. Where did the other ${rupees(gap)} come from?`)
+        : t(`Beta, ${sum} hota hai, par aapne sirf ${rupees(l.revenue)} bola. Baaki ${rupees(-gap)} kahan gaye?`, `Beta, ${sum}, but you said only ${rupees(l.revenue)}. Where did ${rupees(-gap)} go?`),
       expect: ["revenue", "price", "qty", "days"],
     });
   }
   if (l.cost != null && l.profit != null && revenue > 0 && differs(revenue - l.cost, l.profit, tol)) {
     flags.push({
       id: "profit", investor: "aunty", points: Math.round(12 + 18 * clamp(Math.abs(revenue - l.cost - l.profit) / revenue, 0, 1)),
-      title: "Munafa galat nikla", math: `${rupees(revenue)} − ${rupees(l.cost)} = ${rupees(revenue - l.cost)}, par aapne ${rupees(l.profit)} bola`,
-      question: `Kamai ${rupees(revenue)}, kharcha ${rupees(l.cost)}. Bacha ${rupees(revenue - l.cost)}. Aapne ${rupees(l.profit)} munafa kaise bola?`,
+      title: t("Munafa galat nikla", "Profit is wrong"), math: `${rupees(revenue)} − ${rupees(l.cost)} = ${rupees(revenue - l.cost)}, ${t(`par aapne ${rupees(l.profit)} bola`, `but you said ${rupees(l.profit)}`)}`,
+      question: t(`Kamai ${rupees(revenue)}, kharcha ${rupees(l.cost)}. Bacha ${rupees(revenue - l.cost)}. Aapne ${rupees(l.profit)} munafa kaise bola?`, `Income ${rupees(revenue)}, cost ${rupees(l.cost)}. That leaves ${rupees(revenue - l.cost)}. How did you say ${rupees(l.profit)} profit?`),
       expect: ["profit", "cost"],
     });
   }
   if (l.cost == null) {
     flags.push({
-      id: "cost", investor: "seth", points: 12, title: "Kharcha chhupaya",
-      math: `Kharcha nahi bataya, to investor ne kamai ka ${ASSUMED_COST_RATIO * 100}% maan liya`,
-      question: "Kamai to sab batate hain. Mahine ka kharcha kitna hai? Kiraya, saamaan, sab jodkar bolo.",
+      id: "cost", investor: "seth", points: 12, title: t("Kharcha chhupaya", "Cost was hidden"),
+      math: t(`Kharcha nahi bataya, to investor ne kamai ka ${ASSUMED_COST_RATIO * 100}% maan liya`, `You did not say your cost, so the investor assumed ${ASSUMED_COST_RATIO * 100}% of income`),
+      question: t("Kamai to sab batate hain. Mahine ka kharcha kitna hai? Kiraya, saamaan, sab jodkar bolo.", "Everyone talks about income. What is your monthly cost? Add rent, materials, everything."),
       expect: ["cost"],
     });
   } else if (revenue > 0 && l.cost >= revenue) {
     flags.push({
-      id: "loss", investor: "seth", points: 20, title: "Dhandha ghaate mein hai",
-      math: `Kharcha ${rupees(l.cost)}, kamai ${rupees(revenue)}`,
-      question: `Kharcha ${rupees(l.cost)} aur kamai ${rupees(revenue)}. Yeh dukaan hai ya daan-peti? Munafa kab aayega?`,
+      id: "loss", investor: "seth", points: 20, title: t("Dhandha ghaate mein hai", "The business is losing money"),
+      math: t(`Kharcha ${rupees(l.cost)}, kamai ${rupees(revenue)}`, `Cost ${rupees(l.cost)}, income ${rupees(revenue)}`),
+      question: t(`Kharcha ${rupees(l.cost)} aur kamai ${rupees(revenue)}. Yeh dukaan hai ya daan-peti? Munafa kab aayega?`, `Cost ${rupees(l.cost)} and income ${rupees(revenue)}. Is this a shop or a charity? When will you make a profit?`),
       expect: ["cost", "price", "qty"],
     });
   } else if (revenue > 0 && l.cost < revenue * 0.2) {
     flags.push({
-      id: "margin", investor: "seth", points: 14, title: "Kharcha bahut kam lag raha hai",
-      math: `${rupees(revenue)} ki kamai par sirf ${rupees(l.cost)} kharcha`,
-      question: `${rupees(revenue)} ki kamai par sirf ${rupees(l.cost)} kharcha? Apni mehnat, kiraya aur bijli joda ya bhool gaye?`,
+      id: "margin", investor: "seth", points: 14, title: t("Kharcha bahut kam lag raha hai", "Cost looks too low"),
+      math: t(`${rupees(revenue)} ki kamai par sirf ${rupees(l.cost)} kharcha`, `Only ${rupees(l.cost)} cost on ${rupees(revenue)} income`),
+      question: t(`${rupees(revenue)} ki kamai par sirf ${rupees(l.cost)} kharcha? Apni mehnat, kiraya aur bijli joda ya bhool gaye?`, `Only ${rupees(l.cost)} cost on ${rupees(revenue)} income? Did you forget your own work, rent and electricity?`),
       expect: ["cost"],
     });
   }
@@ -77,9 +78,9 @@ export function findFlags(l: Ledger, level: Level = "asli"): Flag[] {
     const yearly = trueProfit(l) * 12;
     if (yearly > 0 && value > yearly * MAX_FAIR_MULTIPLE) {
       flags.push({
-        id: "valuation", investor: "josh", points: 14, title: "Dhandhe ki keemat zyada lagayi",
-        math: `${rupees(l.ask)} ÷ ${l.equity}% = ${rupees(value)}, yaani saal ke munafe ka ${(value / yearly).toFixed(1)} guna`,
-        question: `Bhai, ${rupees(l.ask)} ke badle ${l.equity}% matlab dhandha ${rupees(value)} ka hua! Saal ka munafa ${rupees(yearly)} hai. Itni keemat kyun?`,
+        id: "valuation", investor: "josh", points: 14, title: t("Dhandhe ki keemat zyada lagayi", "You priced the business too high"),
+        math: `${rupees(l.ask)} ÷ ${l.equity}% = ${rupees(value)}, ${t(`yaani saal ke munafe ka ${(value / yearly).toFixed(1)} guna`, `which is ${(value / yearly).toFixed(1)} times the yearly profit`)}`,
+        question: t(`Bhai, ${rupees(l.ask)} ke badle ${l.equity}% matlab dhandha ${rupees(value)} ka hua! Saal ka munafa ${rupees(yearly)} hai. Itni keemat kyun?`, `Bhai, ${rupees(l.ask)} for ${l.equity}% means the business is worth ${rupees(value)}! Yearly profit is ${rupees(yearly)}. Why so much?`),
         expect: ["ask", "equity"],
       });
     }
@@ -93,23 +94,57 @@ export function findFlags(l: Ledger, level: Level = "asli"): Flag[] {
  * Tay sawaal sirf tab, jab jawab mein pakadne layak kuch na ho.
  */
 export function nextQuestion(l: Ledger, level: Level, turns: Pick<Turn, "question" | "answer">[], pitch = "", fromAi: FollowUp | null = null): Question {
-  const asked = turns.map((t) => t.question);
+  const asked = turns.map((x) => x.question);
+  const total = totalQuestions(level);
   const usedIds = new Set(asked.map((q) => q.id));
   const last = turns.at(-1);
   const flag = findFlags(l, level).find((f) => !usedIds.has(`flag-${f.id}`));
   const flagQuestion = flag && { id: `flag-${flag.id}`, investor: flag.investor, text: flag.question, flag: flag.id, expect: flag.expect };
   // Aakhri sawaal hamesha dhandhe ke baare mein
-  const flagTurn = asked.length < TOTAL_QUESTIONS - 1 && (!last || last.question.follow || !last.question.flag);
+  const flagTurn = asked.length < total - 1 && (!last || last.question.follow || !last.question.flag);
   if (flagQuestion && flagTurn) return flagQuestion;
 
   const topic = fromAi ? { id: `ai-${asked.length}`, ...fromAi } : topicFollowUp(last ? last.answer : pitch, usedIds) ?? (last ? topicFollowUp(pitch, new Set([...usedIds, "topic-chhota"])) : null);
-  if (topic) return { id: topic.id, investor: topic.investor, text: topic.question, quote: topic.quote, follow: true, expect: [] };
-  if (flagQuestion && asked.length < TOTAL_QUESTIONS - 1) return flagQuestion;
+  if (topic) return { id: topic.id, investor: topic.investor, text: topic.question, quote: topic.quote, choices: topic.choices, follow: true, expect: [] };
+  if (flagQuestion && asked.length < total - 1) return flagQuestion;
 
   const count = (id: InvestorId) => asked.filter((q) => q.investor === id).length;
   const pool = GENERAL_QUESTIONS.filter((q) => !usedIds.has(q.id)).sort((x, y) => count(x.investor) - count(y.investor));
-  const { id, investor, text } = pool[0];
-  return { id, investor, text, expect: [] };
+  const { id, investor, text, reply } = pool[0];
+  return { id, investor, text, choices: [reply], expect: [] };
+}
+
+const niceRound = (n: number) => Math.max(1000, Math.floor(n / 1000) * 1000);
+
+/** Taiyaar jawab ke button, taaki har baar type na karna pade. Sahi number code nikaalta hai. */
+export function quickAnswers(q: Question, l: Ledger): string[] {
+  const revenue = trueRevenue(l);
+  const guess = rupees(niceRound(revenue * ASSUMED_COST_RATIO));
+  switch (q.flag) {
+    case "revenue": return [
+      t(`Galti ho gayi. Mahine ki kamai ${rupees(revenue)} hi hai.`, `My mistake. Monthly income is ${rupees(revenue)}.`),
+      t("Baaki paisa doosri cheezein bechkar aata hai.", "The rest comes from selling other things.")];
+    case "profit": return [
+      t(`Galti ho gayi. Munafa ${rupees(revenue - (l.cost ?? 0))} hi hai.`, `My mistake. Profit is ${rupees(revenue - (l.cost ?? 0))}.`),
+      t("Mujhe to itna hi bachta hua lagta hai.", "It just feels like I save that much.")];
+    case "cost": return [
+      t(`Sab jodkar kharcha ${guess} hai.`, `Adding everything, the cost is ${guess}.`),
+      t("Pata nahi, kabhi joda nahi.", "I don't know, I never added it up.")];
+    case "loss": return [
+      t("Abhi ghaata hai, isliye pehle kharcha kam hoga.", "It is a loss now, so first I will cut costs."),
+      t("Pata nahi, dekh lenge.", "Not sure, we'll see.")];
+    case "margin": return [
+      t(`Haan, apni mehnat jodna bhool gaye. Kharcha ${guess} hai.`, `Yes, I forgot my own work. The cost is ${guess}.`),
+      t("Kharcha sach mein itna hi hai, kyunki kaam ghar se hota hai.", "The cost really is that low, because I work from home.")];
+    case "valuation": {
+      const fair = niceRound((trueProfit(l) * 12 * MAX_FAIR_MULTIPLE * (l.equity ?? 10)) / 100);
+      return [
+        t(`Theek hai, mujhe ${rupees(fair)} hi chahiye.`, `Okay, I need only ${rupees(fair)}.`),
+        t("Keemat zyada hai kyunki grahak har mahine badh rahe hain.", "It is high because customers grow every month.")];
+    }
+  }
+  const own = q.choices ?? [];
+  return own.length > 1 ? own : [...own, t("Sach kahun to yeh socha nahi tha. Ab iska hisaab banega.", "Honestly, I had not thought of this. I will work it out now.")];
 }
 
 const ABOUT_OTHER_TIMES = ["use", "growth", "worst"];
@@ -159,9 +194,9 @@ export function scoreAnswer(answer: string): number {
   const words = text.split(/\s+/).length;
   let score = 2 + Math.min(4, words / 5);
   if (/\d/.test(text)) score += 2;
-  if (/kyunki|kyonki|isliye|because|plan|pehle|phir|agar|क्योंकि|इसलिए|पहले/.test(text)) score += 1.5;
-  if (/galti|sahi kaha|maaf|गलती/.test(text)) score += 1;
-  if (/pata nahi|dekh lenge|ho jayega|malum nahi|पता नहीं/.test(text)) score -= 3;
+  if (/kyunki|kyonki|isliye|because|plan|pehle|phir|agar|first|then|so that|क्योंकि|इसलिए|पहले/.test(text)) score += 1.5;
+  if (/galti|sahi kaha|maaf|mistake|forgot|honestly|sach kah|गलती/.test(text)) score += 1;
+  if (/pata nahi|dekh lenge|ho jayega|malum nahi|don't know|not sure|we'll see|no idea|पता नहीं/.test(text)) score -= 3;
   return Math.round(clamp(score, 1, 10));
 }
 
@@ -181,21 +216,21 @@ export function makeOffer(id: InvestorId, l: Ledger, jhol: number, turns: Turn[]
   const wanted = l.equity ?? 10;
   const out = (reason: string): Offer => ({ investor: id, out: true, amount: 0, equity: 0, floor: 0, patience: 0, reason });
 
-  if (trust < 35) return out("Aap par bharosa nahi bana. Main bahar hoon.");
+  if (trust < 35) return out(t("Aap par bharosa nahi bana. Main bahar hoon.", "I could not trust you. I'm out."));
   const yearly = trueProfit(l) * 12;
-  if (yearly <= 0 && id !== "josh") return out("Jis dhandhe mein munafa nahi, usme mera paisa nahi.");
+  if (yearly <= 0 && id !== "josh") return out(t("Jis dhandhe mein munafa nahi, usme mera paisa nahi.", "No profit, no money from me."));
   const worth = (yearly > 0 ? yearly * me.multiple : trueRevenue(l) * 12 * 0.15) * (0.5 + trust / 100) * LEVELS[level].generosity;
-  if (worth <= 0 || ask <= 0) return out("Hisaab hi samajh nahi aaya. Main bahar hoon.");
+  if (worth <= 0 || ask <= 0) return out(t("Hisaab hi samajh nahi aaya. Main bahar hoon.", "The numbers make no sense. I'm out."));
 
   let amount = ask;
   let equity = Math.ceil((ask / worth) * 100);
-  let reason = `Mere hisaab se dhandha ${rupees(worth)} ka hai.`;
-  if (equity <= wanted) return { investor: id, out: false, amount, equity: wanted, floor: wanted, patience: 3, reason: "Aapki shart manzoor hai. Haath milao!" };
+  let reason = t(`Mere hisaab se dhandha ${rupees(worth)} ka hai.`, `I think the business is worth ${rupees(worth)}.`);
+  if (equity <= wanted) return { investor: id, out: false, amount, equity: wanted, floor: wanted, patience: 3, reason: t("Aapki shart manzoor hai. Haath milao!", "I accept your terms. Shake hands!") };
   if (equity > 45) {
     equity = 45;
     amount = Math.floor((worth * 0.45) / 5000) * 5000;
-    if (amount < ask * 0.2) return out(`Dhandha mere hisaab se ${rupees(worth)} ka hai. ${rupees(ask)} bahut zyada hai.`);
-    reason += " Poora paisa nahi de sakta.";
+    if (amount < ask * 0.2) return out(t(`Dhandha mere hisaab se ${rupees(worth)} ka hai. ${rupees(ask)} bahut zyada hai.`, `I think the business is worth ${rupees(worth)}. ${rupees(ask)} is too much.`));
+    reason += t(" Poora paisa nahi de sakta.", " I can't give the full amount.");
   }
   // Mol-bhaav ki jagah: maange aur offer ke beech ka thoda hissa
   const floor = Math.ceil(equity - (equity - wanted) * 0.45);
@@ -207,12 +242,12 @@ export const makeOffers = (l: Ledger, jhol: number, turns: Turn[], level: Level)
 export function negotiate(offer: Offer, counter: number): { status: "deal" | "counter" | "gone"; offer: Offer; line: string } {
   if (counter >= offer.floor) {
     const equity = Math.min(counter, offer.equity);
-    return { status: "deal", offer: { ...offer, equity }, line: `Chalo, ${equity}% pakka. Mubarak ho!` };
+    return { status: "deal", offer: { ...offer, equity }, line: t(`Chalo, ${equity}% pakka. Mubarak ho!`, `Done, ${equity}% it is. Congratulations!`) };
   }
   const patience = offer.patience - (counter < offer.floor * 0.6 ? 2 : 1);
-  if (patience <= 0) return { status: "gone", offer: { ...offer, patience: 0, out: true }, line: "Bas, bahut ho gaya. Main bahar hoon." };
+  if (patience <= 0) return { status: "gone", offer: { ...offer, patience: 0, out: true }, line: t("Bas, bahut ho gaya. Main bahar hoon.", "Enough. I'm out.") };
   const equity = Math.max(offer.floor, Math.ceil((offer.equity + offer.floor) / 2));
-  return { status: "counter", offer: { ...offer, equity, patience }, line: `${counter}% mein baat nahi banegi. ${equity}% par socho.` };
+  return { status: "counter", offer: { ...offer, equity, patience }, line: t(`${counter}% mein baat nahi banegi. ${equity}% par socho.`, `${counter}% won't work. Think about ${equity}%.`) };
 }
 
 export function finalScore(i: { ledger: Ledger; jhol: number; turns: Turn[]; deal: Deal | null; pitchFields: number }): Score {
@@ -222,17 +257,19 @@ export function finalScore(i: { ledger: Ledger; jhol: number; turns: Turn[]; dea
     ? Math.round(20 * clamp(i.deal.amount / i.ledger.ask, 0, 1) * clamp((i.ledger.equity ?? 0) / i.deal.equity, 0.3, 1)) : 0;
   const pitch = Math.round(10 * clamp(i.pitchFields / 5, 0, 1));
   const total = hisaab + jawab + deal + pitch;
-  const title = total >= 80 ? "Dhandhe ke Ustaad" : total >= 60 ? "Pakke Vyapari" : total >= 40 ? "Akhade ke Shagird" : "Jhol Master";
+  const title = total >= 80 ? t("Dhandhe ke Ustaad", "Business Boss") : total >= 60 ? t("Pakke Vyapari", "Solid Trader") : total >= 40 ? t("Akhade ke Shagird", "Keen Learner") : t("Jhol Master", "Master of Mix-ups");
   return { hisaab, jawab, deal, pitch, total, title };
 }
 
 /** Pitch mein khud se kitni zaroori cheezein batayi: price, qty, cost, ask, equity */
 export const countPitchFields = (l: Ledger) => [l.price, l.qty, l.cost, l.ask, l.equity].filter((x) => x != null).length;
 
-export const FIELD_NAMES: Record<Field, string> = {
-  price: "Ek ka daam", qty: "Bikri (ginti)", days: "Mahine mein din", revenue: "Mahine ki kamai", cost: "Mahine ka kharcha",
-  profit: "Mahine ka munafa", ask: "Kitna paisa chahiye", equity: "Kitna hissa doge (%)",
+const FIELDS: Record<Field, [string, string]> = {
+  price: ["Ek ka daam", "Price of one"], qty: ["Kitni bikti hai", "How many you sell"], days: ["Mahine mein kitne din", "Days a month"],
+  revenue: ["Mahine ki kamai", "Monthly income"], cost: ["Mahine ka kharcha", "Monthly cost"], profit: ["Mahine ka munafa", "Monthly profit"],
+  ask: ["Kitna paisa chahiye", "Money you need"], equity: ["Badle mein kitna hissa (%)", "Share you give (%)"],
 };
+export const fieldName = (f: Field) => t(...FIELDS[f]);
 
 /** AI ne koi number apne mann se to nahi bana diya? Line ke saare bade number bahi-khate mein hone chahiye. */
 export function numbersAreHonest(line: string, allowed: number[]): boolean {

@@ -2,6 +2,7 @@
 /** Mic aur awaaz: browser ki apni suvidha. Chrome mein sabse achha chalta hai. */
 import { useEffect, useRef, useState } from "react";
 import { PREVIEW } from "./client";
+import { getLang, t } from "./lang";
 
 interface Recognition {
   lang: string; continuous: boolean; interimResults: boolean;
@@ -30,9 +31,9 @@ export function useMic(onText: (t: string) => void) {
     const R = getRecognition();
     if (!R) return;
     const r = new R();
-    r.lang = "hi-IN"; r.continuous = true; r.interimResults = false;
+    r.lang = getLang() === "en" ? "en-IN" : "hi-IN"; r.continuous = true; r.interimResults = false;
     r.onresult = (e) => { for (let i = e.resultIndex; i < e.results.length; i++) if (e.results[i].isFinal) cb.current(e.results[i][0].transcript.trim()); };
-    r.onerror = (e) => setError(e.error === "not-allowed" ? "Mic ki permission do, phir dobara dabao." : "Awaaz samajh nahi aayi. Dobara bolo ya type karo.");
+    r.onerror = (e) => setError(e.error === "not-allowed" ? t("Mic ki permission do, phir dobara dabao.", "Allow the microphone, then press again.") : t("Awaaz samajh nahi aayi. Dobara bolo ya type karo.", "Could not hear that. Say it again or type."));
     r.onend = () => setListening(false);
     rec.current = r; setError(""); setListening(true); r.start();
   };
@@ -42,8 +43,8 @@ export function useMic(onText: (t: string) => void) {
 export function speak(text: string, pitch: number) {
   if (typeof speechSynthesis === "undefined") return;
   speechSynthesis.cancel();
-  const u = new SpeechSynthesisUtterance(text.replace(/₹([\d,]+)/g, "$1 rupaye").replace(/×/g, " guna ").replace(/÷/g, " bhaag "));
-  u.lang = "hi-IN"; u.pitch = pitch;
+  const u = new SpeechSynthesisUtterance(text.replace(/₹([\d,]+)/g, t("$1 rupaye", "$1 rupees")).replace(/×/g, t(" guna ", " times ")).replace(/÷/g, t(" bhaag ", " divided by ")));
+  u.lang = getLang() === "en" ? "en-IN" : "hi-IN"; u.pitch = pitch;
   speechSynthesis.speak(u);
 }
 export const hush = () => { if (typeof speechSynthesis !== "undefined") speechSynthesis.cancel(); };

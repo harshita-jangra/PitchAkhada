@@ -38,9 +38,10 @@ export interface Question {
   flag?: FlagId;
   expect: Field[];
   follow?: boolean; // player ke jawab se nikla sawaal
+  choices?: string[]; // taiyaar jawab ke button
   quote?: string; // player ki wahi baat jis par sawaal aaya
 }
-export interface FollowUp { investor: InvestorId; question: string; quote?: string }
+export interface FollowUp { investor: InvestorId; question: string; quote?: string; choices?: string[] }
 export interface Turn {
   question: Question;
   answer: string;

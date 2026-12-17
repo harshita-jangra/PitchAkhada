@@ -4,6 +4,7 @@ import * as E from "../lib/engine";
 import { emptyLedger, ledgerFromPitch, parseClaims } from "../lib/parse";
 import { checkFollowUp } from "../lib/brain";
 import { topicFollowUp } from "../lib/followups";
+import { setLang } from "../lib/lang";
 import type { FollowUp, Ledger, Question, Turn } from "../lib/types";
 
 const L = (o: Partial<Ledger>): Ledger => ({ ...emptyLedger(), ...o });
@@ -80,7 +81,7 @@ describe("sawaal", () => {
     return turns.map((t) => t.question);
   };
   it("7 sawaal, koi repeat nahi, aakhri hisaab ka nahi", () => {
-    const qs = play(Array(E.TOTAL_QUESTIONS).fill("haan ji bilkul theek baat hai yeh to"));
+    const qs = play(Array(E.totalQuestions("asli")).fill("haan ji bilkul theek baat hai yeh to"));
     expect(new Set(qs.map((q) => q.id)).size).toBe(7);
     expect(qs[6].flag).toBeUndefined();
   });
@@ -150,6 +151,40 @@ describe("offer aur mol-bhaav", () => {
   it("limit par deal", () => expect(E.negotiate(offer, 22)).toMatchObject({ status: "deal", offer: { equity: 22 } }));
   it("thoda kam par counter", () => expect(E.negotiate(offer, 18)).toMatchObject({ status: "counter", offer: { equity: 26, patience: 2 } }));
   it("mazaak par chala jaye", () => expect(E.negotiate({ ...offer, patience: 2 }, 5).status).toBe("gone"));
+});
+
+describe("English", () => {
+  afterEach(() => setLang("hi"));
+  it.each([
+    ["chai", { price: 10, qty: 100, qtyPeriod: "day", revenue: 100000, ask: 200000, equity: 10, cost: null }],
+    ["momos", { price: 50, qty: 80, qtyPeriod: "day", cost: 70000, profit: 50000, ask: 300000, equity: 10 }],
+    ["tiffin", { price: 80, qty: 40, qtyPeriod: "day", cost: 50000, ask: 150000, equity: 15 }],
+    ["coaching", { price: 1200, qty: 45, qtyPeriod: "month", cost: 22000, profit: 50000, ask: 300000, equity: 12 }],
+    ["boutique", { price: 900, qty: 60, qtyPeriod: "month", cost: 8000, ask: 400000, equity: 8 }],
+  ] as const)("%s pitch", (id, want) => { setLang("en"); expect(read(id)).toMatchObject(want); });
+  it("sawaal English mein", () => { setLang("en"); expect(E.findFlags(read("chai"))[0].question).toContain("Where did the other ₹70,000 come from?"); });
+});
+
+describe("taiyaar jawab", () => {
+  afterEach(() => setLang("hi"));
+  const cases = (["hi", "en"] as const).flatMap((lang) => (["chai", "momos", "tiffin", "coaching", "boutique"] as const).map((id) => [lang, id] as const));
+  it.each(cases)("%s %s: pehla button har galti theek kare", (lang, id) => {
+    setLang(lang);
+    let l = read(id);
+    const turns: Pick<Turn, "question" | "answer">[] = [];
+    for (let i = 0; i < 7; i++) {
+      const q = E.nextQuestion(l, "asli", turns, BUSINESSES[id].sample);
+      const quick = E.quickAnswers(q, l);
+      expect(quick.length).toBeGreaterThanOrEqual(2);
+      const r = E.applyAnswer(l, q, quick[0], Boolean(q.follow));
+      expect(r.paltis).toEqual([]);
+      if (q.flag) expect(E.findFlags(r.ledger, "asli").map((f) => f.id)).not.toContain(q.flag);
+      l = r.ledger; turns.push({ question: q, answer: quick[0] });
+    }
+  });
+  it("Aasan mein 4 sawaal", () => expect(E.totalQuestions("aasan")).toBe(4));
+  it("AI ke button mein naya number ho to hata do", () =>
+    expect(checkFollowUp({ investor: "aunty", question: "Doodh kahan se aata hai beta?", quote: "", choices: ["Dairy se aata hai", "₹9,000 ka aata hai", "Pata nahi"] }, "doodh", [100], [])?.choices).toEqual(["Dairy se aata hai", "Pata nahi"]));
 });
 
 describe("score aur AI guard", () => {

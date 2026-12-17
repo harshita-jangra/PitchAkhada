@@ -5,6 +5,7 @@ import * as C from "@/lib/client";
 import * as E from "@/lib/engine";
 import { emptyLedger, ledgerFromPitch } from "@/lib/parse";
 import type { BizId, Deal, Flag, FollowUp, InvestorId, Ledger, Level, Offer, Palti, Question, Turn } from "@/lib/types";
+import { type Lang, setLang as useWords, t } from "@/lib/lang";
 import { hush, speak } from "@/lib/voice";
 import { JholMeter, Khata, TalkBox, Timer } from "./Bits";
 import { Portrait, type Mood } from "./Portrait";
@@ -15,10 +16,10 @@ const PITCH_SECONDS = 60;
 const moodOf = (trust: number): Mood => (trust >= 60 ? "happy" : trust >= 38 ? "ok" : "angry");
 
 /** AI na ho to investor yeh bolte hain. */
-const REACTIONS: Record<InvestorId, [string, string, string]> = {
-  aunty: ["Wah beta, yeh hui na baat.", "Theek hai, par poora hisaab likh kar rakha karo.", "Beta, baat ghuma mat. Seedha jawab do."],
-  seth: ["Hmm. Pehli baar koi sahi jawab mila.", "Aadhi baat samajh aayi, aadhi nahi.", "Yeh jawab to mera munshi bhi nahi maanega."],
-  josh: ["Bhai, maza aa gaya! Yeh scale hoga!", "Idea mast hai, details thodi aur chahiye bhai.", "Bhai, josh hai par jawab kahan hai?"],
+const REACTIONS: Record<InvestorId, [string, string][]> = {
+  aunty: [["Wah beta, yeh hui na baat.", "Wah beta, now that is an answer."], ["Theek hai, par poora hisaab likh kar rakha karo.", "Okay, but write down the full accounts."], ["Beta, baat ghuma mat. Seedha jawab do.", "Beta, don't go around in circles. Answer me."]],
+  seth: [["Hmm. Pehli baar koi sahi jawab mila.", "Hmm. Finally, a proper answer."], ["Aadhi baat samajh aayi, aadhi nahi.", "I understood half of that."], ["Yeh jawab to mera munshi bhi nahi maanega.", "Even my clerk would not accept that."]],
+  josh: [["Bhai, maza aa gaya! Yeh scale hoga!", "Bhai, I love it! This will scale!"], ["Idea mast hai, details thodi aur chahiye bhai.", "Great idea, but I need more details, bhai."], ["Bhai, josh hai par jawab kahan hai?", "Bhai, good energy, but where is the answer?"]],
 };
 
 export default function Game() {
@@ -26,7 +27,9 @@ export default function Game() {
   const [player, setPlayer] = useState("");
   const [biz, setBiz] = useState<BizId>("chai");
   const [customName, setCustomName] = useState("");
-  const [level, setLevel] = useState<Level>("asli");
+  const [level, setLevel] = useState<Level>("aasan");
+  const [lang, setLang] = useState<Lang>("hi");
+  useWords(lang);
   const [sound, setSound] = useState(false);
   const [challenge, setChallenge] = useState<C.Challenge | null>(null);
   const [live, setLive] = useState(false);
@@ -45,19 +48,22 @@ export default function Game() {
   const [deal, setDeal] = useState<Deal | null>(null);
 
   const top = useRef<HTMLHeadingElement>(null);
-  const bizName = biz === "custom" ? customName.trim() || "Apna dhandha" : BUSINESSES[biz].name;
+  const bizName = biz === "custom" ? customName.trim() || t("Apna dhandha", "My business") : BUSINESSES[biz].name;
   const openFlags = E.findFlags(ledger, level);
   const jhol = E.jholMeter(openFlags, raised, paltis);
   const trust = (id: InvestorId) => E.trustOf(id, jhol, turns);
 
   useEffect(() => {
-    if (C.PREVIEW) { C.warmUp(); return; }
     const q = new URLSearchParams(location.search);
+    const asked = q.get("lang");
+    setLang(asked === "en" || asked === "hi" ? asked : C.readLang() ?? "hi");
+    if (C.PREVIEW) { C.warmUp(); return; }
     const total = Number(q.get("total")), b = q.get("business") as BizId, l = q.get("level") as Level, by = q.get("by")?.slice(0, 20);
     if (by && Number.isInteger(total) && total >= 0 && total <= 100 && BIZ_IDS.includes(b) && l in LEVELS) {
       setChallenge({ by, total, business: b, level: l }); setBiz(b); setLevel(l);
     }
   }, []);
+  useEffect(() => { document.documentElement.lang = lang === "en" ? "en-IN" : "hi-Latn"; }, [lang]);
   // Nayi screen par upar jao aur screen reader ko heading batao
   useEffect(() => { if (stage !== "home") { window.scrollTo(0, 0); top.current?.focus({ preventScroll: true }); } }, [stage]);
   useEffect(() => { if (sound && stage === "sawaal" && question) speak(question.text, VOICE[question.investor]); return hush; }, [question, sound, stage]);
@@ -80,21 +86,25 @@ export default function Game() {
       for (const [k, v] of Object.entries(ai.ledger)) if (v != null) next = { ...next, [k]: v };
     } else setLive(false);
     setOpening(ai?.opening ?? null);
-    setLedger(next); setPitchFields(E.countPitchFields(next)); setBusy(false); go("khata");
+    setLedger(next); setPitchFields(E.countPitchFields(next)); setBusy(false);
+    // Taiyaar pitch jaisi ki taisi bheji to number dobara poochne ki zaroorat nahi
+    if (level === "aasan" && pitch === BUSINESSES[biz].sample) startQuestions(next, ai?.opening ?? null);
+    else go("khata");
   }
 
-  function startQuestions() {
-    setRaised(E.findFlags(ledger, level)); setQuestion(E.nextQuestion(ledger, level, [], pitch, opening)); setAnswer(""); go("sawaal");
+  function startQuestions(l: Ledger, first: FollowUp | null) {
+    setRaised(E.findFlags(l, level)); setQuestion(E.nextQuestion(l, level, [], pitch, first)); setAnswer(""); go("sawaal");
   }
 
-  async function submitAnswer() {
+  async function submitAnswer(tapped?: string) {
     if (!question || busy) return;
     setBusy(true);
-    const said = answer.trim();
+    const said = (tapped ?? answer).trim();
+    if (tapped) setAnswer(tapped);
     const numbers = [...Object.values(ledger).filter((v): v is number => typeof v === "number"), E.trueRevenue(ledger), E.trueProfit(ledger)];
     const ai = said ? await C.aiJudge({
       investor: question.investor, business: bizName, pitch, question: question.text, answer: said, numbers, ledger: { ...ledger },
-      history: turns.map((t) => ({ investor: t.question.investor, question: t.question.text, answer: t.answer })),
+      history: turns.map((x) => ({ investor: x.question.investor, question: x.question.text, answer: x.answer })),
     }) : null;
     if (said) setLive(Boolean(ai));
     // AI ho to wahi batata hai ki number sach mein badla ya baat kisi aur cheez ki thi
@@ -103,18 +113,19 @@ export default function Game() {
     // Poocha gaya hisaab theek kar diya to jawab achha hi maana jaye
     if (question.flag && !E.findFlags(next, level).some((f) => f.id === question.flag)) score = Math.max(score, 7);
     const lines = REACTIONS[question.investor];
-    let reaction = score >= 7 ? lines[0] : score >= 4 ? lines[1] : lines[2];
+    let reaction = t(...(score >= 7 ? lines[0] : score >= 4 ? lines[1] : lines[2]));
     if (ai) { score = ai.score; reaction = ai.reaction || reaction; }
     if (newPaltis.length) {
       const p = newPaltis[0];
-      reaction = `Ruko! Pehle ${E.FIELD_NAMES[p.field].toLowerCase()} ${p.from.toLocaleString("en-IN")} bola tha, ab ${p.to.toLocaleString("en-IN")}? Yeh to palti maar di!`;
+      const [a, b, what] = [p.from.toLocaleString("en-IN"), p.to.toLocaleString("en-IN"), E.fieldName(p.field)];
+      reaction = t(`Ruko! "${what}" pehle ${a} bola tha, ab ${b}? Yeh to palti maar di!`, `Wait! For "${what}" you said ${a} before, now ${b}? You changed your story!`);
     }
-    const allTurns = [...turns, { question, answer: said || "(koi jawab nahi)", score, reaction }];
+    const allTurns = [...turns, { question, answer: said || t("(koi jawab nahi)", "(no answer)"), score, reaction }];
     const allPaltis = [...paltis, ...newPaltis];
     const flags = E.findFlags(next, level);
     const allRaised = addRaised(raised, flags);
     setLedger(next); setPaltis(allPaltis); setTurns(allTurns); setRaised(allRaised); setAnswer(""); setBusy(false);
-    if (allTurns.length >= E.TOTAL_QUESTIONS) {
+    if (allTurns.length >= E.totalQuestions(level)) {
       setQuestion(null);
       setOffers(E.makeOffers(next, E.jholMeter(flags, allRaised, allPaltis), allTurns, level));
     } else setQuestion(E.nextQuestion(next, level, allTurns, pitch, ai?.next ?? null));
@@ -127,7 +138,7 @@ export default function Game() {
         <li key={id} className={speaker && speaker !== id ? "dim" : ""}>
           <Portrait id={id} mood={stage === "home" ? (id === "josh" ? "happy" : id === "seth" ? "angry" : "ok") : moodOf(trust(id))} />
           <b>{INVESTORS[id].name}</b>
-          {stage === "home" ? <span>{INVESTORS[id].line}</span> : <span>Bharosa {trust(id)}</span>}
+          {stage === "home" ? <span>{INVESTORS[id].line}</span> : <span>{t("Bharosa", "Trust")} {trust(id)}</span>}
         </li>
       ))}
     </ul>
@@ -138,34 +149,44 @@ export default function Game() {
       <header className="bar">
         <button type="button" className="brand" onClick={restart}>PitchAkhada</button>
         {typeof speechSynthesis !== "undefined" && stage !== "home" && (
-          <button type="button" className="plain" aria-pressed={sound} onClick={() => { if (sound) hush(); setSound(!sound); }}>{sound ? "Awaaz band karo" : "Awaaz chalu karo"}</button>
+          <button type="button" className="plain" aria-pressed={sound} onClick={() => { if (sound) hush(); setSound(!sound); }}>{sound ? t("Awaaz band karo", "Turn sound off") : t("Awaaz chalu karo", "Turn sound on")}</button>
+        )}
+        {stage === "home" && (
+          <div className="lang" role="group" aria-label="Language">
+            {(["hi", "en"] as Lang[]).map((l) => <button key={l} type="button" aria-pressed={lang === l} onClick={() => { setLang(l); C.keepLang(l); }}>{l === "hi" ? "Hinglish" : "English"}</button>)}
+          </div>
         )}
       </header>
 
       {stage === "home" && (
         <main className="home">
           <section className="board">
-            <h1>Pitch karo. Par hisaab pakka rakhna.</h1>
-            <p>Apna dhandha 3 AI investors ko becho. Number galat bola to pakde jaoge.</p>
+            <h1>{t("Dukaan aapki, paisa inka. Nikalwa paoge?", "Your shop, their money. Can you get it?")}</h1>
+            <p>{t("Yeh ek game hai. Aap dukaandaar ho, aur in 3 AI investors se paisa maang rahe ho.", "This is a game. You run a small shop and ask these 3 AI investors for money.")}</p>
+            <ol className="how">
+              <li>{t("Apna dhandha batao. Taiyaar lines mil jayengi.", "Tell them about your shop. We give you ready lines.")}</li>
+              <li>{t("Unke sawaalon ka jawab do. Button dabao ya khud likho.", "Answer their questions. Tap a button or type.")}</li>
+              <li>{t("Hisaab sahi raha to paisa milega. Galat bola to pakde jaoge!", "Get the numbers right to win the money. Get them wrong and you are caught!")}</li>
+            </ol>
             {panel()}
           </section>
-          <form className="setup" onSubmit={(e) => { e.preventDefault(); setLedger(emptyLedger(BUSINESSES[biz].period, BUSINESSES[biz].days)); go("pitch"); }}>
-            {challenge && <p className="challenge"><b>{challenge.by}</b> ne {challenge.total} score kiya hai. Ab aapki baari.</p>}
-            <label htmlFor="player">Aapka naam</label>
+          <form className="setup" onSubmit={(e) => { e.preventDefault(); setLedger(emptyLedger(BUSINESSES[biz].period, BUSINESSES[biz].days)); setPitch(BUSINESSES[biz].sample); go("pitch"); }}>
+            {challenge && <p className="challenge"><b>{challenge.by}</b> {t(`ne ${challenge.total} score kiya hai. Ab aapki baari.`, `scored ${challenge.total}. Your turn.`)}</p>}
+            <label htmlFor="player">{t("Aapka naam", "Your name")}</label>
             <input id="player" required maxLength={20} value={player} autoComplete="nickname" onChange={(e) => setPlayer(e.target.value)} />
-            <fieldset><legend>Dhandha chuno</legend>
+            <fieldset><legend>{t("Dhandha chuno", "Choose a shop")}</legend>
               <div className="picks">{BIZ_IDS.map((id) => (
                 <label key={id} className="pick"><input type="radio" name="biz" checked={biz === id} onChange={() => setBiz(id)} /><span>{BUSINESSES[id].name}</span></label>
               ))}</div>
             </fieldset>
-            {biz === "custom" && <><label htmlFor="custom">Dhandhe ka naam</label><input id="custom" required maxLength={40} value={customName} onChange={(e) => setCustomName(e.target.value)} /></>}
-            <fieldset><legend>Level</legend>
+            {biz === "custom" && <><label htmlFor="custom">{t("Dhandhe ka naam", "Name of your business")}</label><input id="custom" required maxLength={40} value={customName} onChange={(e) => setCustomName(e.target.value)} /></>}
+            <fieldset><legend>{t("Kitna mushkil?", "How hard?")}</legend>
               <div className="picks">{(Object.keys(LEVELS) as Level[]).map((id) => (
                 <label key={id} className="pick"><input type="radio" name="level" checked={level === id} onChange={() => setLevel(id)} /><span>{LEVELS[id].name}<small>{LEVELS[id].line}</small></span></label>
               ))}</div>
             </fieldset>
-            <button className="go">Akhade mein utro</button>
-            {C.PREVIEW && <p className="demo">Is demo mein investors Claude se sochte hain. Pehli baar permission maangega, aur aapki Claude usage kaam aayegi.</p>}
+            <button className="go">{t("Khel shuru karo", "Start the game")}</button>
+            {C.PREVIEW && <p className="demo">{t("Is demo mein investors Claude se sochte hain. Pehli baar permission maangega, aur aapki Claude usage kaam aayegi.", "In this demo the investors think with Claude. It asks permission once and uses your Claude usage.")}</p>}
           </form>
           <Board />
         </main>
@@ -173,20 +194,21 @@ export default function Game() {
 
       {stage === "pitch" && (
         <main className="stage">
-          {H({ children: level === "aasan" ? "Apni pitch do" : "60 second mein pitch karo" })}
+          {H({ children: t("Investors ko apna dhandha batao", "Tell the investors about your shop") })}
+          <p>{BUSINESSES[biz].sample ? t("Humne lines likh di hain. Aise hi bhej do, ya numbers badal kar dekho.", "We wrote the lines for you. Send them as they are, or change the numbers.") : t("Apne dhandhe ke baare mein 4-5 line likho.", "Write 4 or 5 lines about your business.")}</p>
           {panel()}
           <div className="split">
             <div>
-              <TalkBox id="pitch" rows={7} label={`${bizName}: aapki pitch`} value={pitch} onChange={setPitch} hint="Mera dhandha..." />
+              <TalkBox id="pitch" rows={7} label={t(`${bizName}: aap yeh bolenge`, `${bizName}: you will say this`)} value={pitch} onChange={setPitch} hint={t("Mera dhandha...", "My business...")} />
               <div className="acts">
-                <button type="button" className="go" disabled={busy || pitch.trim().length < 15} onClick={finishPitch}>{busy ? "Hisaab likh rahe hain..." : "Pitch khatam"}</button>
-                {BUSINESSES[biz].sample && <button type="button" className="plain" onClick={() => setPitch(BUSINESSES[biz].sample)}>Sample pitch bharo</button>}
+                <button type="button" className="go" disabled={busy || pitch.trim().length < 15} onClick={finishPitch}>{busy ? t("Investors sun rahe hain...", "The investors are listening...") : t("Investors ko bhej do", "Send to the investors")}</button>
+                {BUSINESSES[biz].sample && <button type="button" className="plain" onClick={() => setPitch(pitch ? "" : BUSINESSES[biz].sample)}>{pitch ? t("Mitakar khud likho", "Clear and write my own") : t("Taiyaar lines wapas lao", "Bring back the ready lines")}</button>}
               </div>
             </div>
             <aside className="note">
-              {level === "aasan" ? <p>Aasan level mein time ki tension nahi.</p> : <Timer seconds={PITCH_SECONDS} paused={busy} onEnd={() => { if (pitch.trim().length >= 15) void finishPitch(); }} />}
-              <p>Yeh 5 cheezein zaroor bolo:</p>
-              <ul><li>Ek cheez ka daam</li><li>Kitni bikti hai</li><li>Mahine ka kharcha</li><li>Kitna paisa chahiye</li><li>Kitna hissa doge</li></ul>
+              {level !== "aasan" && <Timer seconds={PITCH_SECONDS} paused={busy} onEnd={() => { if (pitch.trim().length >= 15) void finishPitch(); }} />}
+              <p>{t("Khud likho to yeh 5 cheezein batana:", "If you write your own, include these 5 things:")}</p>
+              <ul><li>{t("Ek cheez ka daam", "Price of one item")}</li><li>{t("Kitni bikti hai", "How many you sell")}</li><li>{t("Mahine ka kharcha", "Monthly cost")}</li><li>{t("Kitna paisa chahiye", "Money you need")}</li><li>{t("Kitna hissa doge", "Share you will give")}</li></ul>
             </aside>
           </div>
         </main>
@@ -194,13 +216,13 @@ export default function Game() {
 
       {stage === "khata" && (
         <main className="stage narrow">
-          {H({ children: "Humne yeh suna" })}
-          <p>Koi number galat suna ho to theek karo. Daam, bikri, paisa aur hissa zaroori hain.</p>
-          <form onSubmit={(e) => { e.preventDefault(); startQuestions(); }}>
+          {H({ children: t("Humne yeh suna", "This is what we heard") })}
+          <p>{t("Koi number galat ho to theek karo, phir aage badho.", "Fix any number that is wrong, then go on.")}</p>
+          <form onSubmit={(e) => { e.preventDefault(); startQuestions(ledger, opening); }}>
             <Khata ledger={ledger} onChange={setLedger} />
             <div className="acts">
-              <button className="go" disabled={!(ledger.price && ledger.qty && ledger.ask && ledger.equity && ledger.equity <= 100)}>Haan, yahi bola tha</button>
-              <button type="button" className="plain" onClick={() => go("pitch")}>Pitch badlo</button>
+              <button className="go" disabled={!(ledger.price && ledger.qty && ledger.ask && ledger.equity && ledger.equity <= 100)}>{t("Haan, yahi bola tha", "Yes, that is right")}</button>
+              <button type="button" className="plain" onClick={() => go("pitch")}>{t("Pitch badlo", "Go back")}</button>
             </div>
           </form>
         </main>
@@ -208,22 +230,26 @@ export default function Game() {
 
       {stage === "sawaal" && (
         <main className="stage">
-          {H({ children: question ? `Sawaal ${turns.length + 1} / ${E.TOTAL_QUESTIONS}` : "Sawaal khatam" })}
+          {H({ children: question ? t(`Sawaal ${turns.length + 1} / ${E.totalQuestions(level)}`, `Question ${turns.length + 1} of ${E.totalQuestions(level)}`) : t("Sawaal khatam", "No more questions") })}
           {panel(question?.investor)}
           <div className="split">
             <div aria-live="polite">
               {turns.length > 0 && <p className="react"><b>{INVESTORS[turns.at(-1)!.question.investor].name}:</b> {turns.at(-1)!.reaction}</p>}
               {question ? (
                 <>
-                  <blockquote className={`bubble ${question.investor}`}>{question.quote && <small>Aapne kaha: “{question.quote}”</small>}{question.text}</blockquote>
-                  <TalkBox id="answer" label="Aapka jawab" rows={4} value={answer} onChange={setAnswer} hint="Galti ho to maan lo, sahi number bata do." />
+                  <blockquote className={`bubble ${question.investor}`}>{question.flag ? <small>{t("Hisaab mein gadbad pakdi gayi", "They spotted a problem in your numbers")}</small> : question.quote && <small>{t("Aapne kaha", "You said")}: “{question.quote}”</small>}{question.text}</blockquote>
+                  <div className="quick" role="group" aria-label={t("Taiyaar jawab", "Ready answers")}>
+                    <p>{t("Ek jawab chuno:", "Pick an answer:")}</p>
+                    {E.quickAnswers(question, ledger).map((x) => <button key={x} type="button" disabled={busy} onClick={() => submitAnswer(x)}>{x}</button>)}
+                  </div>
+                  <TalkBox id="answer" label={t("Ya apna jawab likho", "Or write your own")} rows={2} value={answer} onChange={setAnswer} hint={t("Yahan likho...", "Type here...")} />
                   <div className="acts">
-                    <button type="button" className="go" disabled={busy || !answer.trim()} onClick={submitAnswer}>{busy ? "Soch rahe hain..." : "Jawab do"}</button>
-                    {LEVELS[level].seconds > 0 && <Timer key={question.id} seconds={LEVELS[level].seconds} paused={busy} onEnd={submitAnswer} />}
+                    <button type="button" className="go" disabled={busy || !answer.trim()} onClick={() => submitAnswer()}>{busy ? t("Soch rahe hain...", "Thinking...") : t("Jawab do", "Send answer")}</button>
+                    {LEVELS[level].seconds > 0 && <Timer key={question.id} seconds={LEVELS[level].seconds} paused={busy} onEnd={() => submitAnswer()} />}
                   </div>
                 </>
-              ) : <button type="button" className="go" onClick={() => go("deal")}>Offer dekho</button>}
-              {!live && <p className="demo">{C.PREVIEW ? "Demo version:" : "Demo mode:"} AI nahi juda hai, isliye sawaal, score aur reactions game ke niyam se aa rahe hain.</p>}
+              ) : <button type="button" className="go" onClick={() => go("deal")}>{t("Offer dekho", "See the offers")}</button>}
+              {!live && <p className="demo">{t("Demo mode: AI abhi busy hai, isliye sawaal aur score game ke niyam se aa rahe hain.", "Demo mode: the AI is busy, so questions and scores come from the game's own rules.")}</p>}
             </div>
             <aside><JholMeter value={jhol} /><Khata ledger={ledger} /></aside>
           </div>
@@ -232,16 +258,17 @@ export default function Game() {
 
       {stage === "deal" && (
         <main className="stage">
-          {H({ children: deal ? "Deal pakki!" : offers.every((o) => o.out) ? "Teeno investor bahar" : "Ab mol-bhaav karo" })}
-          <p>Aapne maanga: {E.rupees(ledger.ask ?? 0)}, badle mein {ledger.equity}% hissa.</p>
+          {H({ children: deal ? t("Deal pakki!", "It's a deal!") : offers.every((o) => o.out) ? t("Teeno investor bahar", "All three are out") : t("Offer chuno", "Choose an offer") })}
+          <p>{t(`Aapne maanga tha ${E.rupees(ledger.ask ?? 0)}, badle mein ${ledger.equity}% hissa.`, `You asked for ${E.rupees(ledger.ask ?? 0)} for a ${ledger.equity}% share.`)}</p>
+          <p>{t("10% hissa matlab har ₹100 munafe mein se ₹10 investor ke. Isliye jitna kam hissa do, utna achha.", "A 10% share means ₹10 of every ₹100 profit goes to the investor. So the less you give, the better.")}</p>
           <div className="offers">
             {offers.map((o, i) => (
               <OfferCard key={o.investor} offer={o} wanted={ledger.equity ?? 1} mood={o.out ? "angry" : moodOf(trust(o.investor))} closed={Boolean(deal)} won={deal?.investor === o.investor}
                 onChange={(next) => setOffers(offers.map((x, j) => (j === i ? next : x)))}
-                onDeal={(d) => { setDeal(d); if (sound) speak("Deal pakki!", VOICE[d.investor]); }} />
+                onDeal={(d) => { setDeal(d); if (sound) speak(t("Deal pakki!", "It's a deal!"), VOICE[d.investor]); }} />
             ))}
           </div>
-          <div className="acts"><button type="button" className="go" onClick={() => go("result")}>{deal || offers.every((o) => o.out) ? "Score card dekho" : "Koi deal nahi, score dekho"}</button></div>
+          <div className="acts"><button type="button" className="go" onClick={() => go("result")}>{deal || offers.every((o) => o.out) ? t("Score dekho", "See my score") : t("Koi offer nahi chahiye, score dekho", "No deal, show my score")}</button></div>
         </main>
       )}
 
@@ -267,17 +294,17 @@ function OfferCard({ offer, wanted, mood, closed, won, onChange, onDeal }: {
     <article className={`offer ${offer.out ? "out" : ""} ${won ? "won" : ""}`}>
       <Portrait id={offer.investor} mood={won ? "happy" : mood} />
       <h2>{INVESTORS[offer.investor].name}</h2>
-      {offer.out ? <p className="big">Bahar</p> : <p className="big">{E.rupees(offer.amount)}<span>badle mein {offer.equity}%</span></p>}
+      {offer.out ? <p className="big">{t("Bahar", "Out")}</p> : <p className="big">{E.rupees(offer.amount)}<span>{t(`badle mein ${offer.equity}% hissa`, `for a ${offer.equity}% share`)}</span></p>}
       <p aria-live="polite">{line}</p>
       {!offer.out && !closed && (
         <>
-          <button type="button" className="go" onClick={() => close(offer.equity)}>Offer lo</button>
+          <button type="button" className="go" onClick={() => close(offer.equity)}>{t("Offer lo", "Accept")}</button>
           {offer.equity > wanted && (
             <div className="haggle">
-              <label htmlFor={`c-${offer.investor}`}>Mera jawab: <b>{counter}%</b></label>
+              <label htmlFor={`c-${offer.investor}`}>{t("Itna hissa dena hai:", "I will give only:")} <b>{counter}%</b></label>
               <input id={`c-${offer.investor}`} type="range" min={1} max={offer.equity} value={Math.min(counter, offer.equity)} onChange={(e) => setCounter(Number(e.target.value))} />
-              <button type="button" className="plain" onClick={ask}>Mol-bhaav karo</button>
-              <small>{offer.patience} mauke bache</small>
+              <button type="button" className="plain" onClick={ask}>{t("Mol-bhaav karo", "Bargain")}</button>
+              <small>{t(`${offer.patience} mauke bache`, `${offer.patience} tries left`)}</small>
             </div>
           )}
         </>
@@ -297,7 +324,7 @@ function Result(p: {
   const [busy, setBusy] = useState(false);
   const stillOpen = new Set(p.openFlags.map((f) => f.id));
   const weakest = [...p.turns].sort((a, b) => a.score - b.score)[0];
-  const parts: [string, number, number][] = [["Hisaab", score.hisaab, 40], ["Jawab", score.jawab, 30], ["Deal", score.deal, 20], ["Pitch", score.pitch, 10]];
+  const parts: [string, number, number][] = [[t("Hisaab", "Numbers"), score.hisaab, 40], [t("Jawab", "Answers"), score.jawab, 30], ["Deal", score.deal, 20], ["Pitch", score.pitch, 10]];
 
   async function improve() {
     setBusy(true);
@@ -305,56 +332,60 @@ function Result(p: {
     const facts: Record<string, number> = { price: l.price!, qty: l.qty!, revenue: E.trueRevenue(l), ask: l.ask!, equity: l.equity! };
     if (cost != null) { facts.cost = cost; facts.profit = E.trueRevenue(l) - cost; }
     const ai = await C.aiCoach({ business: p.bizName, pitch: p.pitch, facts, mistakes: p.raised.map((f) => f.math) });
+    const [price, total, spend, left, need] = [l.price!, facts.revenue, cost ?? 0, facts.profit ?? 0, l.ask!].map(E.rupees);
+    const day = l.qtyPeriod === "day";
     setBetter(ai?.pitch ?? [
-      `Namaste, main ${p.player} hoon, aur mera dhandha hai ${p.bizName}.`,
-      `Ek ka daam ${E.rupees(l.price!)} hai, aur ${l.qtyPeriod === "day" ? "roz" : "mahine mein"} ${l.qty} bikte hain. Yaani mahine ki kamai ${E.rupees(facts.revenue)}.`,
-      cost != null ? (facts.profit > 0 ? `Kharcha ${E.rupees(cost)} nikaalkar ${E.rupees(facts.profit)} bachta hai.` : `Kharcha abhi ${E.rupees(cost)} hai, aur use kam karne ka mera plan yeh hai: [apna plan bolo].`) : "Mahine ka kharcha hai [apna asli kharcha bolo].",
-      `Mujhe ${E.rupees(l.ask!)} chahiye, badle mein ${l.equity}% hissa. Yeh paisa lagega [kahan lagega, yeh bolo].`,
+      t(`Namaste, main ${p.player} hoon, aur mera dhandha hai ${p.bizName}.`, `Hello, I am ${p.player}, and my business is ${p.bizName}.`),
+      t(`Ek ka daam ${price} hai, aur ${day ? "roz" : "mahine mein"} ${l.qty} bikte hain. Yaani mahine ki kamai ${total}.`, `One costs ${price}, and I sell ${l.qty} a ${day ? "day" : "month"}. That is ${total} a month.`),
+      cost == null ? t("Mahine ka kharcha hai [apna asli kharcha bolo].", "My monthly cost is [say your real cost].")
+        : facts.profit > 0 ? t(`Kharcha ${spend} nikaalkar ${left} bachta hai.`, `After ${spend} in costs, ${left} is left.`)
+        : t(`Kharcha abhi ${spend} hai, aur use kam karne ka plan yeh hai: [apna plan bolo].`, `My cost is ${spend} now, and my plan to cut it is: [say your plan].`),
+      t(`Mujhe ${need} chahiye, badle mein ${l.equity}% hissa. Yeh paisa lagega [kahan lagega, yeh bolo].`, `I need ${need} for a ${l.equity}% share. The money will go into [say where].`),
     ].join(" "));
     setBusy(false);
   }
   async function share() {
-    const line = `Maine PitchAkhada mein ${score.total}/100 score kiya (${score.title}). Jhol Meter: ${p.jhol}. Tum kitna karoge?`;
+    const line = t(`Maine PitchAkhada game mein ${score.total}/100 score kiya (${score.title}). Tum kitna karoge?`, `I scored ${score.total}/100 in the PitchAkhada game (${score.title}). Can you beat me?`);
     const text = C.PREVIEW ? line : `${line}\n${C.challengeLink({ by: p.player, total: score.total, business: p.biz, level: p.level })}`;
-    try { await navigator.clipboard.writeText(text); setCopied("Copy ho gaya. Ab dost ko bhej do."); } catch { setCopied(text); }
+    try { await navigator.clipboard.writeText(text); setCopied(t("Copy ho gaya. Ab dost ko bhej do.", "Copied. Now send it to a friend.")); } catch { setCopied(text); }
   }
 
   return (
     <main className="stage">
       {p.H({ children: score.title })}
-      {p.challenge && <p className="challenge">{score.total > p.challenge.total ? `Aapne ${p.challenge.by} ko hara diya!` : score.total === p.challenge.total ? `${p.challenge.by} ke barabar!` : `${p.challenge.by} abhi ${p.challenge.total - score.total} number aage hai.`}</p>}
+      {p.challenge && <p className="challenge">{score.total > p.challenge.total ? t(`Aapne ${p.challenge.by} ko hara diya!`, `You beat ${p.challenge.by}!`) : score.total === p.challenge.total ? t(`${p.challenge.by} ke barabar!`, `Level with ${p.challenge.by}!`) : t(`${p.challenge.by} abhi ${p.challenge.total - score.total} number aage hai.`, `${p.challenge.by} is ${p.challenge.total - score.total} points ahead.`)}</p>}
       <div className="split">
         <section className="card">
           <p className="total"><b>{score.total}</b> / 100</p>
           {parts.map(([name, got, max]) => (
             <div className="part" key={name}><span>{name}</span><div><i style={{ width: `${(got / max) * 100}%` }} /></div><b>{got}/{max}</b></div>
           ))}
-          <p>{p.deal ? `${INVESTORS[p.deal.investor].name} ne ${E.rupees(p.deal.amount)} diye, ${p.deal.equity}% hisse ke badle.` : "Is baar koi deal nahi hui."}</p>
+          <p>{p.deal ? t(`${INVESTORS[p.deal.investor].name} ne ${E.rupees(p.deal.amount)} diye, ${p.deal.equity}% hisse ke badle.`, `${INVESTORS[p.deal.investor].name} gave ${E.rupees(p.deal.amount)} for a ${p.deal.equity}% share.`) : t("Is baar koi deal nahi hui.", "No deal this time.")}</p>
           <div className="acts">
-            <button type="button" className="go" onClick={share}>Dost ko challenge karo</button>
+            <button type="button" className="go" onClick={share}>{t("Dost ko challenge karo", "Challenge a friend")}</button>
             <button type="button" className="plain" disabled={saved != null} onClick={async () => setSaved((await C.saveGame({ player: p.player, business: p.biz, level: p.level, score, jhol: p.jhol })).shared)}>
-              {saved == null ? "Leaderboard mein daalo" : saved ? "Leaderboard mein aa gaya" : "Is browser mein save ho gaya"}
+              {saved == null ? t("Leaderboard mein daalo", "Add to leaderboard") : saved ? t("Leaderboard mein aa gaya", "Added to leaderboard") : t("Is browser mein save ho gaya", "Saved in this browser")}
             </button>
           </div>
           {copied && <p role="status">{copied}</p>}
         </section>
         <section className="report">
           <JholMeter value={p.jhol} />
-          <h2>Kahan pakde gaye</h2>
-          {p.raised.length + p.paltis.length === 0 ? <p>Kahin nahi. Aapka hisaab ekdum saaf tha.</p> : (
+          <h2>{t("Kahan pakde gaye", "Where you got caught")}</h2>
+          {p.raised.length + p.paltis.length === 0 ? <p>{t("Kahin nahi. Aapka hisaab ekdum saaf tha.", "Nowhere. Your numbers were perfectly clean.")}</p> : (
             <ul>
-              {p.raised.map((f) => <li key={f.id}><b>{f.title}</b> {f.math}. <em>{stillOpen.has(f.id) ? "Aakhir tak theek nahi hua." : "Aapne theek kar liya."}</em></li>)}
-              {p.paltis.map((x, i) => <li key={i}><b>Palti maari</b> {E.FIELD_NAMES[x.field]}: pehle {x.from.toLocaleString("en-IN")}, phir {x.to.toLocaleString("en-IN")}.</li>)}
+              {p.raised.map((f) => <li key={f.id}><b>{f.title}</b> {f.math}. <em>{stillOpen.has(f.id) ? t("Aakhir tak theek nahi hua.", "Never fixed.") : t("Aapne theek kar liya.", "You fixed it.")}</em></li>)}
+              {p.paltis.map((x, i) => <li key={i}><b>{t("Palti maari", "Changed the story")}</b> {E.fieldName(x.field)}: {x.from.toLocaleString("en-IN")} → {x.to.toLocaleString("en-IN")}</li>)}
             </ul>
           )}
-          {weakest && <><h2>Sabse kamzor jawab</h2><p><b>{weakest.question.text}</b></p><p>Aapne kaha: {weakest.answer} <em>({weakest.score}/10)</em></p></>}
+          {weakest && <><h2>{t("Sabse kamzor jawab", "Weakest answer")}</h2><p><b>{weakest.question.text}</b></p><p>{t("Aapne kaha", "You said")}: {weakest.answer} <em>({weakest.score}/10)</em></p></>}
         </section>
       </div>
       <section className="coach">
-        <h2>Agli baar kaise bolein</h2>
-        {better ? <p className="better">{better}</p> : <button type="button" className="plain" disabled={busy} onClick={improve}>{busy ? "Likh rahe hain..." : "Behtar pitch dikhao"}</button>}
+        <h2>{t("Agli baar kaise bolein", "How to say it next time")}</h2>
+        {better ? <p className="better">{better}</p> : <button type="button" className="plain" disabled={busy} onClick={improve}>{busy ? t("Likh rahe hain...", "Writing...") : t("Behtar tarika dikhao", "Show me a better way")}</button>}
       </section>
-      <div className="acts"><button type="button" className="go" onClick={p.onRestart}>Dobara khelo</button></div>
+      <div className="acts"><button type="button" className="go" onClick={p.onRestart}>{t("Dobara khelo", "Play again")}</button></div>
     </main>
   );
 }
@@ -365,8 +396,8 @@ function Board() {
   if (!board) return null;
   return (
     <section className="leaders">
-      <h2>{board.shared ? "Leaderboard" : "Is browser ke top score"}</h2>
-      {board.rows.length === 0 ? <p>Abhi koi score nahi hai. Pehla number aapka ho sakta hai.</p> : (
+      <h2>{board.shared ? "Leaderboard" : t("Is browser ke top score", "Top scores in this browser")}</h2>
+      {board.rows.length === 0 ? <p>{t("Abhi koi score nahi hai. Pehla number aapka ho sakta hai.", "No scores yet. The first could be yours.")}</p> : (
         <ol>{board.rows.map((r) => <li key={r.id}><b>{r.player}</b><span>{BUSINESSES[r.business]?.name}, {LEVELS[r.level]?.name}</span><strong>{r.total}</strong></li>)}</ol>
       )}
     </section>

@@ -6,7 +6,7 @@
 | 0:40 | Mindmax ka article | Startup kya karta hai, kiske liye hai, kitni funding mili, paisa kaise kamata hai |
 | 1:40 | Ek do doosre pitch tools | Zyada tar startup founders ke liye hain. Chhote dhandhe aur Hinglish ke liye kam |
 | 2:20 | Features | Jhol Meter, bahi-khata, 3 investors, mol-bhaav |
-| 3:00 | **Live demo** | Chai stall ka sample bharo, pakde jao, galti maano, dikhao ki agla sawaal aapke jawab se nikla, mol-bhaav karo, score dikhao |
+| 3:00 | **Live demo** | Momos stall chuno, taiyaar lines bhejo, pakde jao, galti maano, dikhao ki agla sawaal aapke jawab se nikla, mol-bhaav karo, score dikhao |
 | 5:00 | `lib/engine.ts` aur `lib/brain.ts` | AI bhasha samajhta hai, code hisaab karta hai. Kyun? |
 | 6:10 | Test chalao: `npm test` | Number parser ke tests, aur ₹2 wala bug |
 | 6:40 | README ka future scope | Kya aage banega, phir dhanyavaad |

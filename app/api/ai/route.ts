@@ -13,8 +13,9 @@ export async function POST(req: Request) {
   if (!aiReady()) return Response.json({ live: false });
   let b: Record<string, unknown>;
   try { b = await req.json(); } catch { return Response.json({ error: "JSON galat hai" }, { status: 400 }); }
+  const lang = b.lang === "en" ? "en" : "hi";
   try {
-    if (b.task === "extract") return Response.json({ live: true, ...(await readPitch(askServer, str(b.pitch, 1500))) });
+    if (b.task === "extract") return Response.json({ live: true, ...(await readPitch(askServer, str(b.pitch, 1500), lang)) });
     if (b.task === "judge" && Object.hasOwn(INVESTORS, str(b.investor, 10))) {
       const history = (Array.isArray(b.history) ? b.history : []).slice(-8)
         .filter((h) => h && Object.hasOwn(INVESTORS, str(h.investor, 10)))
@@ -24,13 +25,13 @@ export async function POST(req: Request) {
         history, ledger,
         investor: b.investor as InvestorId, business: str(b.business, 60), pitch: str(b.pitch, 1500),
         question: str(b.question, 400), answer: str(b.answer, 800), numbers: nums(b.numbers),
-      });
+      }, lang);
       return Response.json({ live: true, ...out });
     }
     if (b.task === "coach") {
       const facts = Object.fromEntries(Object.entries((b.facts ?? {}) as object).filter(([, v]) => Number.isFinite(v)).slice(0, 12)) as Record<string, number>;
       const mistakes = (Array.isArray(b.mistakes) ? b.mistakes : []).slice(0, 8).map((m) => str(m, 200));
-      return Response.json({ live: true, pitch: await improvePitch(askServer, { business: str(b.business, 60), pitch: str(b.pitch, 1500), facts, mistakes }) });
+      return Response.json({ live: true, pitch: await improvePitch(askServer, { business: str(b.business, 60), pitch: str(b.pitch, 1500), facts, mistakes }, lang) });
     }
     return Response.json({ error: "Task samajh nahi aaya" }, { status: 400 });
   } catch (e) {

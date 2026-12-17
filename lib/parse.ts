@@ -28,19 +28,19 @@ const AMOUNT = new RegExp(
 const w = (s: string) => new RegExp(`(?<![\\p{L}\\p{M}])(?:${s})`, "giu");
 
 const KEYWORDS: [Field, RegExp][] = [
-  ["ask", w("chahiye|chaiye|invest|nivesh|funding|maang|चाहिए|निवेश")],
-  ["cost", w("kharch|lagat|cost|expense|खर्च|लागत")],
+  ["ask", w("need|looking for|chahiye|chaiye|invest|nivesh|funding|maang|चाहिए|निवेश")],
+  ["cost", w("kharch|lagat|cost|expense|spend|खर्च|लागत")],
   ["profit", w("munafa|munaafa|profit|bachat|bachta|bachte|मुनाफ|बचत|बचता")],
-  ["revenue", w("kamai|kamaai|kama|revenue|sales?|bikri|turnover|income|कमाई|बिक्री")],
+  ["revenue", w("kamai|kamaai|kama|earn|revenue|sales?|bikri|turnover|income|कमाई|बिक्री")],
   ["price", w("daam|keemat|kimat|price|rate|fees?|दाम|कीमत|फीस|रेट")],
 ];
-const DAILY = w("roz|rozana|daily|din|per day|रोज|रोज़|दिन");
+const DAILY = w("roz|rozana|daily|din|(?:a|per|every|each) day|रोज|रोज़|दिन");
 const WEEKLY = w("haft|week|हफ्त");
 const MONTHLY = w("mahin|month|महीन");
 const YEARLY = w("saal|year|annual|साल");
-const FUTURE = w("agle|agar|plan|\\p{L}+(?:unga|ungi|enge|engi|ega|egi)\\b|अगले|अगर");
+const FUTURE = w("agle|agar|plan|will|would|next|\\p{L}+(?:unga|ungi|enge|engi|ega|egi)\\b|अगले|अगर");
 const UNIT_AFTER = /^\s*(chai|cup|plate|student|bachch|bacch|suit|order|customer|grahak|dabb|tiffin|piece|packet|चाय|कप|प्लेट|बच्च|छात्र|सूट|ऑर्डर|ग्राहक|टिफिन)/iu;
-const IGNORE_AFTER = /^\s*(saal|year|second|sec|minute|min|ghant|hour|log|staff|karigar|km|meter|mahin|month|baje|(?:th|st|nd|rd)\b|साल|मिनट|लोग|महीन)/iu;
+const IGNORE_AFTER = /^\s*(saal|year|second|sec|minute|min|ghant|hour|log|people|workers|staff|karigar|km|meter|mahin|month|baje|(?:th|st|nd|rd)\b|साल|मिनट|लोग|महीन)/iu;
 const DAYS_AFTER = /^\s*(din|days?|दिन)/iu;
 
 export function normalise(text: string): string {
