@@ -1,0 +1,131 @@
+import { describe, expect, it } from "vitest";
+import { BUSINESSES } from "../lib/content";
+import * as E from "../lib/engine";
+import { emptyLedger, ledgerFromPitch, parseClaims } from "../lib/parse";
+import { checkFollowUp } from "../lib/brain";
+import type { FollowUp, Ledger, Question, Turn } from "../lib/types";
+
+const L = (o: Partial<Ledger>): Ledger => ({ ...emptyLedger(), ...o });
+const read = (id: keyof typeof BUSINESSES) =>
+  ledgerFromPitch(BUSINESSES[id].sample, emptyLedger(BUSINESSES[id].period, BUSINESSES[id].days));
+const turn = (score: number): Turn => ({ question: { id: "x", investor: "aunty", text: "", expect: [] }, answer: "", score, reaction: "" });
+
+describe("number padhna", () => {
+  it("chai wali pitch", () => expect(read("chai")).toMatchObject({ price: 10, qty: 100, qtyPeriod: "day", revenue: 100000, ask: 200000, equity: 10, cost: null }));
+  it("tiffin wali pitch", () => expect(read("tiffin")).toMatchObject({ price: 80, qty: 40, qtyPeriod: "day", cost: 50000, ask: 150000, equity: 15 }));
+  it("coaching wali pitch, 9th aur 10th ko number na maane", () =>
+    expect(read("coaching")).toMatchObject({ price: 1200, qty: 45, qtyPeriod: "month", cost: 22000, profit: 50000, ask: 300000, equity: 12 }));
+  it("boutique wali pitch", () => expect(read("boutique")).toMatchObject({ price: 900, qty: 60, qtyPeriod: "month", cost: 8000, ask: 400000, equity: 8 }));
+  it.each([
+    ["₹1,00,000 kamai", "revenue", 100000],
+    ["kharcha 20k hai", "cost", 20000],
+    ["dedh lakh chahiye", "ask", 150000],
+    ["munafa paanch hazaar", "profit", 5000],
+    ["मुझे 2 लाख चाहिए", "ask", 200000],
+    ["महीने का खर्च १५००० रुपये", "cost", 15000],
+    ["saal ki kamai 12 lakh", "revenue", 100000],
+    ["roz ki kamai 1000 rupaye", "revenue", 30000],
+    ["mahine mein 26 din khulta hai", "days", 26],
+  ])("%s", (text, field, value) => expect(parseClaims(text)).toEqual([expect.objectContaining({ field, value })]));
+  it("saal aur log ko chhod de", () => expect(parseClaims("5 saal se chal raha hai, 3 log kaam karte hain")).toEqual([]));
+  it("margin hissa nahi hai", () => expect(parseClaims("30% margin hai")).toEqual([]));
+});
+
+describe("Jhol Meter", () => {
+  it("₹1 lakh wala jhol pakde", () => {
+    const f = E.findFlags(read("chai")).find((x) => x.id === "revenue")!;
+    expect(f.question).toContain("₹30,000");
+    expect(f.question).toContain("₹70,000");
+  });
+  it("sahi hisaab par koi flag nahi", () =>
+    expect(E.findFlags(L({ price: 10, qty: 100, revenue: 30000, cost: 18000, profit: 12000, ask: 50000, equity: 10 }))).toEqual([]));
+  it("galti maan lene par jhol kam ho", () => {
+    const l = read("chai");
+    const raised = E.findFlags(l);
+    const before = E.jholMeter(raised, raised, []);
+    const q = E.nextQuestion(l, "asli", []);
+    const { ledger, paltis } = E.applyAnswer(l, q, "Galti ho gayi, 30 hazaar hi hai");
+    expect(ledger.revenue).toBe(30000);
+    expect(paltis).toEqual([]);
+    expect(E.jholMeter(E.findFlags(ledger), raised, [])).toBeLessThan(before);
+  });
+  it("beech mein number badla to palti", () => {
+    const q = { id: "copy", investor: "seth" as const, text: "", expect: [] };
+    expect(E.applyAnswer(read("chai"), q, "Roz 200 chai bikti hai").paltis).toEqual([{ field: "qty", from: 100, to: 200 }]);
+  });
+});
+
+describe("plan ko aaj ka hisaab na samjhe", () => {
+  const ask = (id: string, expect: Question["expect"], text: string) => E.applyAnswer(read("chai"), { id, investor: "seth", text: "", expect }, text);
+  it.each([
+    ["flag-valuation", ["ask", "equity"], "Kyunki agle saal 2 aur stall kholne ka plan hai"],
+    ["copy", [], "Phir main roz 300 chai bechunga"],
+    ["use", [], "Kharcha 20 hazaar naye chulhe ka hoga"],
+    ["worst", [], "Barish mein kamai sirf 10 hazaar thi"],
+  ] as [string, Question["expect"], string][])("%s", (id, expected, text) =>
+    expect(ask(id, expected, text)).toEqual({ ledger: read("chai"), paltis: [] }));
+  it("asli badlaav phir bhi maane", () => expect(ask("flag-valuation", ["ask", "equity"], "Theek hai, 1 lakh hi de do").ledger.ask).toBe(100000));
+});
+
+describe("sawaal", () => {
+  const play = (answers: string[], ai: FollowUp | null = null) => {
+    const turns: Pick<Turn, "question" | "answer">[] = [];
+    for (const answer of answers) turns.push({ question: E.nextQuestion(read("chai"), "asli", turns, BUSINESSES.chai.sample, ai), answer });
+    return turns.map((t) => t.question);
+  };
+  it("7 sawaal, koi repeat nahi, aakhri hisaab ka nahi", () => {
+    const qs = play(Array(E.TOTAL_QUESTIONS).fill("haan ji bilkul theek baat hai yeh to"));
+    expect(new Set(qs.map((q) => q.id)).size).toBe(7);
+    expect(qs[6].flag).toBeUndefined();
+  });
+  it("alag jawab par alag sawaal", () => {
+    const a = play(["Kuch log udhaar le jaate hain", "x"])[1], b = play(["Barish mein bikri gir jaati hai", "x"])[1];
+    expect(a.id).toBe("topic-udhaar"); expect(b.id).toBe("topic-mausam");
+    expect(a.quote).toContain("udhaar");
+  });
+  it("AI ka sawaal jhol ke sawaal ke baad aaye", () => {
+    const qs = play(["a", "b", "c"], { investor: "josh", question: "Doodh kahan se laate ho bhai?" });
+    expect(qs.map((q) => q.id)).toEqual(["flag-revenue", "ai-1", "flag-cost"]);
+  });
+  it("cross-question ke jawab ka number palti na maana jaye", () => {
+    const q: Question = { id: "ai-1", investor: "seth", text: "Chhutti mein?", expect: [], follow: true };
+    expect(E.applyAnswer(read("chai"), q, "Tab roz 40 chai bikti hai", true)).toEqual({ ledger: read("chai"), paltis: [] });
+  });
+});
+
+describe("AI ke sawaal ki jaanch", () => {
+  const said = "Mera dost Ramesh doodh laata hai, 50 rupaye litre";
+  const check = (o: object) => checkFollowUp({ investor: "aunty", question: "Ramesh na aaye to doodh kahan se aayega?", quote: "dost Ramesh doodh", ...o }, said, [100], []);
+  it("sahi sawaal chale", () => expect(check({})).toMatchObject({ investor: "aunty", quote: "dost Ramesh doodh" }));
+  it("jo kaha hi nahi, woh quote na dikhe", () => expect(check({ quote: "main crorepati hoon" })?.quote).toBeUndefined());
+  it("player ka bola number chale", () => expect(check({ question: "Doodh ₹50 litre hi kyun, sasta nahi milta?" })).not.toBeNull());
+  it("mann se banaya number na chale", () => expect(check({ question: "Doodh ₹80 litre kyun lete ho beta?" })).toBeNull());
+  it("galat investor na chale", () => expect(check({ investor: "toString" })).toBeNull());
+  it("wahi sawaal dobara na chale", () =>
+    expect(checkFollowUp({ investor: "aunty", question: "Doodh kahan se aata hai?", quote: "" }, said, [], ["doodh kahan se aata hai"])).toBeNull());
+});
+
+describe("offer aur mol-bhaav", () => {
+  const good = L({ price: 80, qty: 40, days: 26, cost: 50000, ask: 150000, equity: 15 });
+  it("achhe dhandhe ko offer mile", () => expect(E.makeOffers(good, 0, [turn(8)], "asli").some((o) => !o.out)).toBe(true));
+  it("zyada jhol par Aunty bahar", () => expect(E.makeOffer("aunty", good, 90, [turn(5)], "asli").out).toBe(true));
+  it("player ka maanga hua hissa se kam offer kabhi na ho", () => {
+    for (const o of E.makeOffers(good, 0, [turn(10)], "aasan")) if (!o.out) expect(o.equity).toBeGreaterThanOrEqual(15);
+  });
+  const offer = { investor: "seth" as const, out: false, amount: 1e5, equity: 30, floor: 22, patience: 3, reason: "" };
+  it("limit par deal", () => expect(E.negotiate(offer, 22)).toMatchObject({ status: "deal", offer: { equity: 22 } }));
+  it("thoda kam par counter", () => expect(E.negotiate(offer, 18)).toMatchObject({ status: "counter", offer: { equity: 26, patience: 2 } }));
+  it("mazaak par chala jaye", () => expect(E.negotiate({ ...offer, patience: 2 }, 5).status).toBe("gone"));
+});
+
+describe("score aur AI guard", () => {
+  it("0 se 100 ke beech", () => {
+    const l = L({ ask: 1e5, equity: 10 });
+    expect(E.finalScore({ ledger: l, jhol: 0, turns: [turn(10)], deal: { investor: "josh", amount: 1e5, equity: 10 }, pitchFields: 5 }).total).toBe(100);
+    expect(E.finalScore({ ledger: l, jhol: 100, turns: [], deal: null, pitchFields: 0 }).total).toBe(0);
+  });
+  it("AI ka mann se banaya number pakde", () => {
+    expect(E.numbersAreHonest("Beta, ₹30,000 hi to hua", [30000])).toBe(true);
+    expect(E.numbersAreHonest("Beta, ₹45,000 hi to hua", [30000])).toBe(false);
+  });
+});

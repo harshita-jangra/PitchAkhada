@@ -1,0 +1,61 @@
+export type Period = "day" | "month";
+
+/** Bahi-khata: player ke bole hue saare numbers. null = abhi bataya nahi. */
+export interface Ledger {
+  price: number | null;
+  qty: number | null;
+  qtyPeriod: Period;
+  days: number;
+  revenue: number | null; // per month
+  cost: number | null; // per month
+  profit: number | null; // per month
+  ask: number | null;
+  equity: number | null; // percent
+}
+export type Field = Exclude<keyof Ledger, "qtyPeriod">;
+
+export type InvestorId = "aunty" | "seth" | "josh";
+export type Level = "aasan" | "asli" | "khatarnak";
+export type BizId = "chai" | "tiffin" | "coaching" | "boutique" | "custom";
+
+export type FlagId = "revenue" | "profit" | "cost" | "loss" | "margin" | "valuation";
+export interface Flag {
+  id: FlagId;
+  investor: InvestorId;
+  points: number; // Jhol Meter mein kitna judega
+  title: string;
+  math: string;
+  question: string;
+  expect: Field[]; // is sawaal ke jawab mein kaunse number aa sakte hain
+}
+
+export interface Palti { field: Field; from: number; to: number }
+
+export interface Question {
+  id: string;
+  investor: InvestorId;
+  text: string;
+  flag?: FlagId;
+  expect: Field[];
+  follow?: boolean; // player ke jawab se nikla sawaal
+  quote?: string; // player ki wahi baat jis par sawaal aaya
+}
+export interface FollowUp { investor: InvestorId; question: string; quote?: string }
+export interface Turn {
+  question: Question;
+  answer: string;
+  score: number; // 0-10
+  reaction: string;
+}
+
+export interface Offer {
+  investor: InvestorId;
+  out: boolean;
+  amount: number;
+  equity: number;
+  floor: number; // chhupi hui limit: isse kam hissa investor nahi lega
+  patience: number;
+  reason: string;
+}
+export interface Deal { investor: InvestorId; amount: number; equity: number }
+export interface Score { hisaab: number; jawab: number; deal: number; pitch: number; total: number; title: string }
