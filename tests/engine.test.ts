@@ -1,8 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { BUSINESSES } from "../lib/content";
 import * as E from "../lib/engine";
 import { emptyLedger, ledgerFromPitch, parseClaims } from "../lib/parse";
 import { checkFollowUp } from "../lib/brain";
+import { topicFollowUp } from "../lib/followups";
 import type { FollowUp, Ledger, Question, Turn } from "../lib/types";
 
 const L = (o: Partial<Ledger>): Ledger => ({ ...emptyLedger(), ...o });
@@ -91,6 +92,32 @@ describe("sawaal", () => {
     const q: Question = { id: "ai-1", investor: "seth", text: "Chhutti mein?", expect: [], follow: true };
     expect(E.applyAnswer(read("chai"), q, "Tab roz 40 chai bikti hai", true)).toEqual({ ledger: read("chai"), paltis: [] });
   });
+});
+
+describe("topic pakadna", () => {
+  it("chai stall ko nayi branch na samjhe", () => expect(topicFollowUp(BUSINESSES.chai.sample, new Set())?.id).toBe("topic-jagah"));
+  it.each(["2 aur stall kholungi agle saal", "Phir doosri dukaan lungi wahan par"])("%s", (t) => expect(topicFollowUp(t, new Set())?.id).toBe("topic-branch"));
+});
+
+describe("Gemini par bheed ho to", () => {
+  const reply = (status: number, content = '{"ok":1}') => new Response(JSON.stringify({ choices: [{ message: { content } }] }), { status });
+  const run = async (answers: (model: string) => Response) => {
+    const used: string[] = [];
+    vi.resetModules();
+    vi.stubEnv("LLM_API_KEY", "x"); vi.stubEnv("LLM_MODEL", "a,b,c");
+    vi.stubGlobal("fetch", async (_: string, o: { body: string }) => { const m = JSON.parse(o.body).model; used.push(m); return answers(m); });
+    const { askServer } = await import("../lib/ai");
+    const ask = () => askServer("s", {}).catch((e: Error) => e.message);
+    return { used, first: await ask(), second: await ask() };
+  };
+  afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); });
+  it("503 par agla model, aur phir wahi yaad rahe", async () => {
+    const r = await run((m) => (m === "a" ? reply(503) : reply(200)));
+    expect(r.first).toEqual({ ok: 1 }); expect(r.used).toEqual(["a", "b", "b"]);
+  });
+  it("kharab JSON par bhi agla model", async () => expect((await run((m) => (m === "a" ? reply(200, "nahi pata") : reply(200)))).first).toEqual({ ok: 1 }));
+  it("sab band ho to wajah bataye", async () => expect((await run(() => reply(503))).first).toContain("a: 503, b: 503, c: 503"));
+  it("galat key par turant ruke", async () => { const r = await run(() => reply(403)); expect(r.used).toEqual(["a", "a"]); expect(r.first).toContain("API key"); });
 });
 
 describe("AI ke sawaal ki jaanch", () => {

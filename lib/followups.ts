@@ -8,7 +8,7 @@ const TOPICS: { id: string; words: string; investor: InvestorId; ask: string }[]
   { id: "pata-nahi", words: "pata nahi|malum nahi|maloom nahi|dekh lenge|ho jayega|पता नहीं", investor: "seth", ask: "Yeh to taalna hua. Andaaza hi sahi, par seedha jawab do. Nahi pata to pata kaise karoge?" },
   { id: "udhaar", words: "udhaar|udhar|credit|उधार", investor: "aunty", ask: "Udhaar ki baat nikli hai to batao, abhi bazaar mein kitna paisa atka hai aur wapas kab aata hai?" },
   { id: "loan", words: "loan|karz|karza|emi|कर्ज", investor: "aunty", ask: "Karz hai to kisht bhi hogi. Mahine ki kitni, aur kya woh kharche mein jodi thi?" },
-  { id: "branch", words: "stall|branch|doosri dukaan|dusri dukaan|franchise|outlet", investor: "seth", ask: "Nayi jagah khologe to wahan baithega kaun? Aur purani wali kaun dekhega?" },
+  { id: "branch", words: "(?:aur|naya|nayi|naye|doosr[aie]|dusr[aie]|\\d+) (?:stall|dukaan|dukan|shop|center)s?|branch|franchise|outlet", investor: "seth", ask: "Nayi jagah khologe to wahan baithega kaun? Aur purani wali kaun dekhega?" },
   { id: "staff", words: "staff|karigar|ladka|ladke|helper|naukar|employee|teacher|कर्मचारी", investor: "seth", ask: "Jo aadmi kaam karta hai, woh kal chhod kar chala gaya to dhandha kitne din rukega?" },
   { id: "machine", words: "machine|chulha|fridge|oven|silai|equipment|मशीन", investor: "aunty", ask: "Yeh cheez kharidne se mahine ki kamai kitni badhegi? Paisa kitne mahine mein wapas aayega?" },
   { id: "online", words: "online|instagram|insta|whatsapp|zomato|swiggy|app|website|reel|reels", investor: "josh", ask: "Online se abhi sach mein kitne grahak aate hain? Pichhle hafte ka example do bhai!" },

@@ -30,7 +30,7 @@ Pitch → numbers nikaalo → hisaab check karo → 7 sawaal → offer → mol-b
 
 **6. API key safe kaise hai?** Sirf server par `.env` mein hai. Browser sirf `/api/ai` ko call karta hai.
 
-**7. AI band ho jaye to?** `lib/client.ts` null lautata hai aur game apne niyam se chalta rehta hai.
+**7. AI band ho jaye to?** Gemini ka ek model busy ho (503 error) to `lib/ai.ts` agla model try karta hai. Sab band hon to `lib/client.ts` null lautata hai aur game apne niyam se chalta rehta hai.
 
 **8. Sabse mushkil kya tha?** "2 aur stall kholne ka plan" ko game ne ₹2 maan liya tha. Ab chhota number bina ₹ ke paisa nahi maana jaata, aur plan wali baat aaj ka hisaab nahi badalti. Iske tests bhi hain.
 

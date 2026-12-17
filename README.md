@@ -2,7 +2,7 @@
 
 **Pitch your small business to three AI investors in Hinglish. Get a number wrong, and the Jhol Meter catches you.**
 
-> Live demo: `ADD YOUR DEPLOYED URL` · Video: `ADD YOUR YOUTUBE LINK`
+> Live demo: https://pitchakhada.vercel.app · Video: `ADD YOUR YOUTUBE LINK`
 
 ## Product overview
 PitchAkhada is a pitch game for everyday Indian businesses: a chai stall, a tiffin service, a coaching class, a boutique, or your own idea. You get 60 seconds to pitch. Three fictional investors cross-question you on what you actually said, seven times, then you haggle over the deal.
@@ -49,7 +49,7 @@ Prompts and checks are in `lib/brain.ts`. The API call is in `lib/ai.ts` and run
 
 **Which question comes next?** Sums that do not add up are raised by code. In between, the AI follows up on the last answer. An AI question is used only if the investor exists, it is not a repeat, and it contains no invented number. The quoted words are shown only if the player really said them. Without AI, `lib/followups.ts` picks a follow-up from the topic found in the answer.
 
-Player text is passed as data, not instructions. Scores are clamped. Calls time out after 25 seconds. If the AI is missing or fails, the game continues with its own rules and shows "Demo mode".
+Player text is passed as data, not instructions. Scores are clamped. If one Gemini model is overloaded or slow, the server tries the next one, for at most 24 seconds in total. If the AI is missing or fails, the game continues with its own rules and shows "Demo mode".
 
 ## Installation
 ```bash
