@@ -32,7 +32,7 @@ Libraries used: Next.js, React, supabase-js (MIT); Baloo 2 and Mukta fonts (SIL 
 | **Real haggling** | Offers come from a formula. The AI cannot be talked into giving money. |
 
 ## Features
-Six businesses, three levels, 60-second timer, voice input, spoken questions, editable ledger, Hinglish and English, ready-made pitches, tap-to-answer buttons, questions that follow from your own answers, trust score per investor, negotiation, score card, improved pitch, friend challenge link, leaderboard.
+Six businesses, three levels, 60-second timer, voice input, spoken questions, sound effects (generated in the browser, with a mute button), editable ledger, Hinglish and English, ready-made pitches, tap-to-answer buttons, questions that follow from your own answers, trust score per investor, negotiation, score card, improved pitch, friend challenge link, leaderboard.
 
 ![Home](docs/home.png)
 ![Question](docs/sawaal.png)

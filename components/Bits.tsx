@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { t } from "@/lib/lang";
 import { fieldName, rupees, trueProfit, trueRevenue } from "@/lib/engine";
 import type { Field, Ledger } from "@/lib/types";
+import { play } from "@/lib/sound";
 import { useMic } from "@/lib/voice";
 
 export function JholMeter({ value }: { value: number }) {
@@ -76,6 +77,7 @@ export function Timer({ seconds, onEnd, paused }: { seconds: number; onEnd: () =
   useEffect(() => {
     if (paused) return;
     if (left <= 0) { end.current(); return; }
+    if (left <= 5) play("tick");
     const tick = setTimeout(() => setLeft(left - 1), 1000);
     return () => clearTimeout(tick);
   }, [left, paused, end]);

@@ -4,6 +4,7 @@ import * as E from "../lib/engine";
 import { emptyLedger, ledgerFromPitch, parseClaims } from "../lib/parse";
 import { checkFollowUp } from "../lib/brain";
 import { topicFollowUp } from "../lib/followups";
+import { SOUNDS } from "../lib/sound";
 import { setLang } from "../lib/lang";
 import type { FollowUp, Ledger, Question, Turn } from "../lib/types";
 
@@ -232,6 +233,14 @@ describe("asli bazaar se tulna", () => {
     }
     setLang("hi");
   });
+});
+
+it("sound effects: chhote, aur har sur browser bajaa sake", () => {
+  for (const notes of Object.values(SOUNDS)) for (const [at, dur, from, to, , vol] of notes) {
+    expect(at + dur).toBeLessThan(1.5);
+    expect(Math.min(dur, from, to, vol)).toBeGreaterThan(0); // exponentialRamp zero par error deta hai
+    expect(vol).toBeLessThanOrEqual(1);
+  }
 });
 
 it("leaderboard: ek naam ek baar, sabse achha score", () =>
