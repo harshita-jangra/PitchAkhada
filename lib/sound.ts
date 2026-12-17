@@ -34,12 +34,20 @@ export function setSoundOn(next: boolean) {
   try { localStorage.setItem(KEY, next ? "on" : "off"); } catch { /* storage band hai */ }
 }
 
+/** Phone par awaaz tabhi bajti hai jab yeh kisi tap par khula ho. Isliye sab isi ek ko use karte hain. */
+export function audio(): AudioContext | null {
+  if (typeof AudioContext === "undefined") return null;
+  ctx ??= new AudioContext();
+  if (ctx.state !== "running") void ctx.resume().catch(() => {});
+  return ctx;
+}
+
 /** after: itne second baad bajao, taaki do awaazein ek saath na takrayein. */
 export function play(name: SoundName, after = 0) {
-  if (!on || typeof AudioContext === "undefined") return;
+  if (!on) return;
   try {
-    ctx ??= new AudioContext();
-    if (ctx.state !== "running") void ctx.resume().catch(() => {});
+    const ctx = audio();
+    if (!ctx) return;
     const start = ctx.currentTime + after;
     for (const [at, dur, from, to, wave, vol] of SOUNDS[name] as Note[]) {
       const osc = ctx.createOscillator(), gain = ctx.createGain();

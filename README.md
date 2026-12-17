@@ -44,7 +44,7 @@ The first players said they could not understand what to do. So the home screen 
 A later suggestion was that the investors should know what such businesses really earn. `lib/market.ts` now holds estimated ranges for five businesses, taken from news reports and business guides. They are estimates, not official statistics, so the game only speaks up when a number is more than 1.5 times outside the range.
 
 ## Technology stack
-Next.js (App Router), React, TypeScript, Supabase (PostgreSQL), Google Gemini API (any OpenAI-compatible API works), Web Speech API, Vitest.
+Next.js (App Router), React, TypeScript, Supabase (PostgreSQL), Google Gemini API (any OpenAI-compatible API works), Sarvam AI text to speech (optional, for the Hindi voice), Web Speech API, Vitest.
 
 ## AI implementation details
 Prompts and checks are in `lib/brain.ts`. The API call is in `lib/ai.ts` and runs on the server only.
