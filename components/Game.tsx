@@ -31,8 +31,7 @@ export default function Game() {
   const [level, setLevel] = useState<Level>("aasan");
   const [lang, setLang] = useState<Lang>("hi");
   useWords(lang);
-  const [sound, setSound] = useState(false); // sawaal bolkar sunana
-  const [fx, setFx] = useState(true); // tap, cha-ching jaise sound effects
+  const [sound, setSound] = useState(true); // sawaal bolna aur sound effects, dono ek hi button se
   const [challenge, setChallenge] = useState<C.Challenge | null>(null);
   const [live, setLive] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -57,7 +56,7 @@ export default function Game() {
 
   useEffect(() => {
     const q = new URLSearchParams(location.search);
-    setFx(readSound());
+    setSound(readSound());
     const asked = q.get("lang");
     setLang(asked === "en" || asked === "hi" ? asked : C.readLang() ?? "hi");
     if (C.PREVIEW) { C.warmUp(); return; }
@@ -75,7 +74,7 @@ export default function Game() {
   }, []);
   // Nayi screen par upar jao aur screen reader ko heading batao
   useEffect(() => { if (stage !== "home") { window.scrollTo(0, 0); top.current?.focus({ preventScroll: true }); } }, [stage]);
-  useEffect(() => { if (sound && stage === "sawaal" && question) void speak(question.text, question.investor, question.spoken); return hush; }, [question, sound, stage]);
+  useEffect(() => { if (sound && stage === "sawaal" && question) void speak(question.text, question.investor, question.spoken, question.flag ? 1 : 0.4); return hush; }, [question, sound, stage]);
 
   const go = (s: Stage) => { hush(); setStage(s); };
   const restart = () => {
@@ -104,7 +103,7 @@ export default function Game() {
   function startQuestions(l: Ledger, first: FollowUp | null) {
     const q = E.nextQuestion(l, level, [], pitch, first);
     setRaised(E.findFlags(l, level)); setQuestion(q); setAnswer(""); go("sawaal");
-    if (q.flag && !sound) play("jhol", 0.15);
+    if (q.flag) play("jhol", 0.15);
   }
 
   async function submitAnswer(tapped?: string) {
@@ -143,7 +142,7 @@ export default function Game() {
     } else {
       const q = E.nextQuestion(next, level, allTurns, pitch, ai?.next ?? null);
       setQuestion(q);
-      if (q.flag && !sound) play("jhol", 0.6); // awaaz chalu ho to sawaal saaf sunai de
+      if (q.flag) play("jhol", 0.4);
     }
   }
 
@@ -165,17 +164,12 @@ export default function Game() {
       <header className="bar">
         <button type="button" className="brand" onClick={restart}>PitchAkhada</button>
         {stage !== "home" && (
-          <div className="sounds">
-            {typeof speechSynthesis !== "undefined" && (
-              <button type="button" className="plain" aria-pressed={sound} onClick={() => { if (sound) hush(); setSound(!sound); }}>{sound ? t("Bolna band", "Stop voice") : t("Sawaal sunao", "Read aloud")}</button>
-            )}
-            <button type="button" className="plain fx" aria-pressed={fx} aria-label={t("Sound effects", "Sound effects")} title={fx ? t("Sound band karo", "Turn sounds off") : t("Sound chalu karo", "Turn sounds on")}
-              onClick={() => { setSoundOn(!fx); setFx(!fx); if (!fx) play("good"); }}>
-              <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor" />{fx ? <path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11" /> : <path d="M16 9.5l5 5M21 9.5l-5 5" />}
-              </svg>
-            </button>
-          </div>
+          <button type="button" className="plain fx" aria-pressed={sound} onClick={() => { if (sound) hush(); setSoundOn(!sound); setSound(!sound); }}>
+            <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor" />{sound ? <path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11" /> : <path d="M16 9.5l5 5M21 9.5l-5 5" />}
+            </svg>
+            {sound ? t("Sound on", "Sound on") : t("Sound off", "Sound off")}
+          </button>
         )}
         {stage === "home" && (
           <div className="lang" role="group" aria-label="Language">
@@ -293,7 +287,7 @@ export default function Game() {
             {offers.map((o, i) => (
               <OfferCard key={o.investor} offer={o} wanted={ledger.equity ?? 1} mood={o.out ? "angry" : moodOf(trust(o.investor))} closed={Boolean(deal)} won={deal?.investor === o.investor}
                 onChange={(next) => setOffers(offers.map((x, j) => (j === i ? next : x)))}
-                onDeal={(d) => { setDeal(d); play("deal", 0.06); if (sound) void speak(t("Deal pakki!", "It's a deal!"), d.investor); }} />
+                onDeal={(d) => { setDeal(d); play("deal", 0.06); if (sound) void speak(t("Deal pakki!", "It's a deal!"), d.investor, undefined, 0.6); }} />
             ))}
           </div>
           <div className="acts"><button type="button" className="go" onClick={() => go("result")}>{deal || offers.every((o) => o.out) ? t("Score dekho", "See my score") : t("Koi offer nahi chahiye, score dekho", "No deal, show my score")}</button></div>

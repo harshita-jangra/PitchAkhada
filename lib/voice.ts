@@ -33,6 +33,7 @@ export function useMic(onText: (t: string) => void) {
     if (listening) return stop();
     const R = getRecognition();
     if (!R) return;
+    hush(); // warna mic investor ki awaaz bhi likh dega
     const r = new R();
     r.lang = getLang() === "en" ? "en-IN" : "hi-IN"; r.continuous = true; r.interimResults = false;
     r.onresult = (e) => { for (let i = e.resultIndex; i < e.results.length; i++) if (e.results[i].isFinal) cb.current(e.results[i][0].transcript.trim()); };
@@ -56,7 +57,7 @@ let failed = 0;
 let playing: AudioBufferSourceNode | null = null;
 const heard = new Map<string, AudioBuffer>(); // "Dobara suno" par dobara na mangwana pade
 
-async function cloudSpeak(hindi: string, who: InvestorId, mine: number): Promise<boolean> {
+async function cloudSpeak(hindi: string, who: InvestorId, mine: number, from: number): Promise<boolean> {
   const ctx = audio();
   if (!cloud || !ctx) return false;
   const url = `/api/voice?${new URLSearchParams({ who, text: hindi })}`;
@@ -71,17 +72,23 @@ async function cloudSpeak(hindi: string, who: InvestorId, mine: number): Promise
     }
     if (mine !== turn) return true; // tab tak aage badh gaye
     playing = ctx.createBufferSource();
-    playing.buffer = sound; playing.connect(ctx.destination); playing.start();
+    playing.buffer = sound; playing.connect(ctx.destination);
+    playing.start(ctx.currentTime + Math.max(0, from - Date.now()) / 1000);
     return true;
   } catch { return false; }
 }
 
-/** spoken: AI ki likhi Hindi script. Na ho to lib/hindi.ts khud badalta hai. */
-export async function speak(text: string, who: InvestorId, spoken?: string) {
+/**
+ * spoken: AI ki likhi Hindi script. Na ho to lib/hindi.ts khud badalta hai.
+ * wait: itne second se pehle mat bolo, taaki "taan-taan" ke upar na bole.
+ */
+export async function speak(text: string, who: InvestorId, spoken?: string, wait = 0) {
   hush();
-  const mine = turn;
+  const mine = turn, from = Date.now() + wait * 1000;
   const hindi = getLang() === "hi" ? spoken ?? toHindi(text) : null;
-  if (cloud && hindi && await cloudSpeak(hindi, who, mine)) return;
+  if (cloud && hindi && await cloudSpeak(hindi, who, mine, from)) return;
+  const left = from - Date.now();
+  if (left > 0) await new Promise((r) => setTimeout(r, left));
   if (mine === turn) deviceSpeak(text, who, hindi, mine);
 }
 
