@@ -3,7 +3,7 @@
 create table if not exists public.games (
   id uuid primary key default gen_random_uuid(),
   player text not null check (char_length(player) between 1 and 20),
-  business text not null check (business in ('chai', 'tiffin', 'coaching', 'boutique', 'custom')),
+  business text not null check (business in ('chai', 'momos', 'tiffin', 'coaching', 'boutique', 'custom')),
   level text not null check (level in ('aasan', 'asli', 'khatarnak')),
   total int not null check (total between 0 and 100),
   jhol int not null check (jhol between 0 and 100),

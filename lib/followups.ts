@@ -15,6 +15,7 @@ const TOPICS: { id: string; words: string; investor: InvestorId; ask: string }[]
   { id: "jagah", words: "college|school|hostel|gate|station|market|office|mandir|कॉलेज|हॉस्टल", investor: "seth", ask: "Jagah ke bharose ho. Jab wahan chhutti hogi ya log kam aayenge, tab kya bechoge?" },
   { id: "swad", words: "swad|taste|tasty|quality|ghar ka|ghar jaisa|masala|recipe|स्वाद", investor: "josh", ask: "Sab kehte hain unka maal sabse achha hai. Ek grahak ki baat batao jo sirf isi wajah se wapas aaya!" },
   { id: "sasta", words: "sasta|saste|discount|kam daam|offer|सस्ता", investor: "aunty", ask: "Daam kam rakhoge to bachega kya? Sabse kam daam kitna rakh sakte ho bina ghaate ke?" },
+  { id: "delivery", words: "delivery|deliver|ghar tak|home delivery|parcel|डिलीवरी", investor: "seth", ask: "Delivery kaun karta hai, aur uska petrol aur time kharche mein joda hai ya nahi?" },
   { id: "doodh", words: "doodh|chini|gas|sabzi|tel|kapda|kapde|raw material|saamaan|samaan|दूध|गैस", investor: "aunty", ask: "Saamaan mehnga ho gaya to daam badhaoge ya munafa chhodoge? Grahak ko kaise samjhaoge?" },
   { id: "kiraya", words: "kiraya|rent|किराया", investor: "seth", ask: "Makaan maalik ne kal kiraya badha diya ya dukaan khaali karwa li, to plan kya hai?" },
   { id: "parivar", words: "papa|mummy|bhai|behen|pati|patni|dost|family|ghar wale|परिवार", investor: "aunty", ask: "Ghar ya dost ke log haath bataate hain to unki mehnat ka paisa hisaab mein joda hai?" },

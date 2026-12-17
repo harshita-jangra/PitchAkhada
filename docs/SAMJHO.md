@@ -36,8 +36,14 @@ Pitch → numbers nikaalo → hisaab check karo → 7 sawaal → offer → mol-b
 
 **9. Agla sawaal kaise banta hai?** `nextQuestion()` dekhta hai. Hisaab galat ho to code poochta hai. Phir AI aapke jawab ki sabse kamzor ya dilchasp baat pakad kar cross-question karta hai. `checkFollowUp()` jaanchta hai ki sawaal naya hai aur usme jhootha number nahi hai.
 
-## Khud yeh 3 badlaav karo
-Assignment mein customize karna zaroori hai, aur isse code samajh bhi aayega.
-1. `lib/content.ts` mein ek naya dhandha jodo, jaise momos stall. `lib/types.ts` ke `BizId` aur `supabase/schema.sql` mein bhi naam daalna hoga.
-2. `lib/followups.ts` mein ek naya topic jodo, jaise "parking" ya "delivery".
-3. `MAX_FAIR_MULTIPLE` ko 8 se 5 karo, phir khelkar dekho kya badla.
+## Humne kya customize kiya
+**1. Momos stall joda.** Naam `lib/types.ts` ke `BizId` mein, details `lib/content.ts` mein, aur ijazat `supabase/schema.sql` mein. Database mein bhi naam isliye daalna pada kyunki wahan `check` laga hai, jo anjaan dhandhe ka score rok deta hai.
+
+**2. "Delivery" topic joda.** `lib/followups.ts` mein. AI band ho aur player "delivery" bole, to Shaq Seth poochte hain ki uska kharcha joda ya nahi.
+
+**3. Investors ko zyada sakht kiya.** `lib/engine.ts` mein `MAX_FAIR_MULTIPLE` 8 se 5 kiya. Ab dhandhe ki keemat saal ke munafe ke 5 guna se zyada maango to Josh Bhaiya tokte hain.
+
+**Momos ka hisaab:** 80 × 50 × 26 = 1,04,000 kamai. 70,000 kharcha nikaalo to 34,000 bachta hai, 50,000 nahi. Saal ka munafa 4,08,000. 3 lakh ke badle 10% matlab keemat 30 lakh, yaani 7.4 guna. Pehle (8 par) yeh nikal jaata, ab (5 par) pakda jaata hai.
+
+## Khud try karo
+`lib/content.ts` mein kisi sample pitch ka ek number badlo, phir `npm test` chalao. Test fail hoga aur batayega ki kya badla. Yeh viva se pehle code samajhne ka sabse tez tarika hai.

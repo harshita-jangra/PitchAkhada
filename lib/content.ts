@@ -24,6 +24,10 @@ export const BUSINESSES: Record<BizId, { name: string; unit: string; period: Per
     name: "Chai stall", unit: "chai", period: "day", days: 30,
     sample: "Mera chai stall college gate ke paas hai. Roz 100 chai bikti hai, ₹10 ki. Mahine ki kamai ₹1 lakh hai. Mujhe ₹2 lakh chahiye, 10% hisse ke badle.",
   },
+  momos: {
+    name: "Momos stall", unit: "plate", period: "day", days: 26,
+    sample: "Mera momos stall metro station ke paas hai. Roz 80 plate bikti hain, ₹50 ki ek. Mahine ka kharcha ₹70 hazaar hai, munafa ₹50 hazaar. Mujhe ₹3 lakh chahiye, 10% hisse ke badle.",
+  },
   tiffin: {
     name: "Tiffin service", unit: "tiffin", period: "day", days: 26,
     sample: "Main hostel ke students ko ghar ka khana deti hoon. Roz 40 tiffin jaate hain, ₹80 ka ek. Mahine ka kharcha ₹50 hazaar hai. Mujhe ₹1.5 lakh chahiye, 15% hisse ke badle.",

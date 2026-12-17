@@ -16,7 +16,7 @@ export type Field = Exclude<keyof Ledger, "qtyPeriod">;
 
 export type InvestorId = "aunty" | "seth" | "josh";
 export type Level = "aasan" | "asli" | "khatarnak";
-export type BizId = "chai" | "tiffin" | "coaching" | "boutique" | "custom";
+export type BizId = "chai" | "momos" | "tiffin" | "coaching" | "boutique" | "custom";
 
 export type FlagId = "revenue" | "profit" | "cost" | "loss" | "margin" | "valuation";
 export interface Flag {

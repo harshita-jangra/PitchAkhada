@@ -5,7 +5,7 @@
 > Live demo: https://pitchakhada.vercel.app · Video: `ADD YOUR YOUTUBE LINK`
 
 ## Product overview
-PitchAkhada is a pitch game for everyday Indian businesses: a chai stall, a tiffin service, a coaching class, a boutique, or your own idea. You get 60 seconds to pitch. Three fictional investors cross-question you on what you actually said, seven times, then you haggle over the deal.
+PitchAkhada is a pitch game for everyday Indian businesses: a chai stall, a momos stall, a tiffin service, a coaching class, a boutique, or your own idea. You get 60 seconds to pitch. Three fictional investors cross-question you on what you actually said, seven times, then you haggle over the deal.
 
 ## Problem statement
 People who run small businesses rarely get to practise explaining their numbers. Most pitch simulators are built around startup founders and English startup vocabulary. A common mistake in a pitch is a simple one: price × quantity does not match the income claimed. PitchAkhada gives a safe, funny place to find that mistake first.
@@ -31,7 +31,7 @@ Libraries used: Next.js, React, supabase-js (MIT); Baloo 2 and Mukta fonts (SIL 
 | **Real haggling** | Offers come from a formula. The AI cannot be talked into giving money. |
 
 ## Features
-Five businesses, three levels, 60-second timer, voice input, spoken questions, editable ledger, seven questions that follow from your own answers, trust score per investor, negotiation, score card, improved pitch, friend challenge link, leaderboard.
+Six businesses, three levels, 60-second timer, voice input, spoken questions, editable ledger, seven questions that follow from your own answers, trust score per investor, negotiation, score card, improved pitch, friend challenge link, leaderboard.
 
 ![Home](docs/home.png)
 ![Question](docs/sawaal.png)

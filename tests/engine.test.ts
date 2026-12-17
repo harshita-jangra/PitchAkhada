@@ -13,6 +13,11 @@ const turn = (score: number): Turn => ({ question: { id: "x", investor: "aunty",
 
 describe("number padhna", () => {
   it("chai wali pitch", () => expect(read("chai")).toMatchObject({ price: 10, qty: 100, qtyPeriod: "day", revenue: 100000, ask: 200000, equity: 10, cost: null }));
+  it("momos wali pitch: munafa aur keemat dono pakde", () => {
+    const l = read("momos");
+    expect(l).toMatchObject({ price: 50, qty: 80, qtyPeriod: "day", cost: 70000, profit: 50000, ask: 300000, equity: 10 });
+    expect(E.findFlags(l).map((f) => f.id)).toEqual(["profit", "valuation"]);
+  });
   it("tiffin wali pitch", () => expect(read("tiffin")).toMatchObject({ price: 80, qty: 40, qtyPeriod: "day", cost: 50000, ask: 150000, equity: 15 }));
   it("coaching wali pitch, 9th aur 10th ko number na maane", () =>
     expect(read("coaching")).toMatchObject({ price: 1200, qty: 45, qtyPeriod: "month", cost: 22000, profit: 50000, ask: 300000, equity: 12 }));
@@ -98,6 +103,8 @@ describe("topic pakadna", () => {
   it("chai stall ko nayi branch na samjhe", () => expect(topicFollowUp(BUSINESSES.chai.sample, new Set())?.id).toBe("topic-jagah"));
   it.each(["2 aur stall kholungi agle saal", "Phir doosri dukaan lungi wahan par"])("%s", (t) => expect(topicFollowUp(t, new Set())?.id).toBe("topic-branch"));
 });
+
+it("delivery par cross-question", () => expect(topicFollowUp("Hum delivery bhi dete hain", new Set())?.id).toBe("topic-delivery"));
 
 describe("Gemini par bheed ho to", () => {
   const reply = (status: number, content = '{"ok":1}') => new Response(JSON.stringify({ choices: [{ message: { content } }] }), { status });

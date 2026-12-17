@@ -8,7 +8,7 @@ import type { Deal, Field, Flag, FollowUp, InvestorId, Ledger, Level, Offer, Pal
 
 export const TOTAL_QUESTIONS = 7;
 /** Saal ke munafe ka itne guna se zyada valuation maangi to investor tokega. Game ka rule hai, asli duniya ka nahi. */
-export const MAX_FAIR_MULTIPLE = 8;
+export const MAX_FAIR_MULTIPLE = 5;
 /** Kharcha na bataya ho to investor kamai ka itna hissa kharcha maan leta hai. */
 export const ASSUMED_COST_RATIO = 0.6;
 
